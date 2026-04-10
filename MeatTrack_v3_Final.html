@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MeatTrack v3 — Inventory System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --maroon:#7B1E1E;--maroon-dark:#4A0E0E;--maroon-light:#A83232;
+  --maroon-pale:#F5ECEC;--accent:#E8A000;--accent-light:#FFF3CD;
+  --bg:#F7F3F3;--surface:#FFF;--text:#1A0A0A;--text2:#6B4040;--text3:#9E7070;
+  --border:#E8D5D5;--border-dark:#C8AFAF;
+  --green:#2D7D46;--green-bg:#EAF5EE;
+  --orange:#C05800;--orange-bg:#FFF3E0;
+  --red:#C0192C;--red-bg:#FDEAEA;
+  --blue:#1A5FAB;--blue-bg:#EAF2FB;
+  --purple:#6B3FA0;--purple-bg:#F3EEFF;
+  --r:10px;--rl:16px;
+  --sidebar-w:232px;--header-h:60px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+
+/* SIDEBAR */
+#sidebar{width:var(--sidebar-w);min-height:100vh;background:var(--maroon-dark);display:flex;flex-direction:column;position:fixed;left:0;top:0;z-index:100;overflow-y:auto;transition:transform .25s}
+.sidebar-logo{padding:22px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.1)}
+.sidebar-logo h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1}
+.sidebar-logo h1 span{color:var(--accent)}
+.sidebar-logo p{font-size:10px;color:rgba(255,255,255,0.4);margin-top:4px;letter-spacing:.6px;text-transform:uppercase}
+.nav-section{padding:12px 10px 4px}
+.nav-label{font-size:9px;font-weight:600;color:rgba(255,255,255,0.3);letter-spacing:1.2px;text-transform:uppercase;padding:0 10px 6px;display:block}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s;color:rgba(255,255,255,0.6);font-size:13px;font-weight:400;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;line-height:1.2}
+.nav-item:hover{background:rgba(255,255,255,0.08);color:#fff}
+.nav-item.active{background:var(--maroon-light);color:#fff;font-weight:500}
+.nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:.75}
+.nav-item.active svg{opacity:1}
+.nav-item span{flex:1}
+.sidebar-footer{margin-top:auto;padding:14px 18px;border-top:1px solid rgba(255,255,255,0.08)}
+.sidebar-footer p{font-size:10px;color:rgba(255,255,255,0.25);line-height:1.6}
+
+/* MAIN */
+#main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh}
+#topbar{height:var(--header-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px 0 24px;position:sticky;top:0;z-index:50;gap:12px}
+#topbar h2{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--maroon-dark);white-space:nowrap}
+.topbar-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}
+#hamburger{display:none;background:none;border:none;cursor:pointer;padding:8px;border-radius:7px;color:var(--maroon-dark)}
+#hamburger:hover{background:var(--maroon-pale)}
+#content{padding:24px;flex:1}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all .15s;line-height:1;white-space:nowrap}
+.btn-primary{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+.btn-primary:hover{background:var(--maroon-dark)}
+.btn-secondary{background:var(--surface);color:var(--maroon);border-color:var(--border-dark)}
+.btn-secondary:hover{background:var(--maroon-pale)}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-success:hover{opacity:.9}
+.btn-warning{background:var(--accent);color:#4A2E00;border-color:var(--accent)}
+.btn-warning:hover{opacity:.9}
+.btn-danger{background:#fff;color:var(--red);border-color:#EFC0C0}
+.btn-danger:hover{background:var(--red-bg)}
+.btn-info{background:var(--blue-bg);color:var(--blue);border-color:#B8D4F0}
+.btn-info:hover{background:#D4E8F8}
+.btn-sm{padding:5px 11px;font-size:11.5px}
+.btn-xs{padding:4px 8px;font-size:11px}
+
+/* PAGES */
+.page{display:none}.page.active{display:block}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:20px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:18px 16px 16px;position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:100px}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--maroon);border-radius:var(--rl) var(--rl) 0 0}
+.kpi-card.green::before{background:var(--green)}.kpi-card.orange::before{background:var(--orange)}.kpi-card.blue::before{background:var(--blue)}.kpi-card.accent::before{background:var(--accent)}.kpi-card.purple::before{background:var(--purple)}
+.kpi-label{font-size:10.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;line-height:1.3}
+.kpi-value{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;color:var(--maroon-dark);line-height:1;margin-bottom:6px}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:auto;line-height:1.3}
+
+/* CHARTS ROW */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:0}
+.dash-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:18px}
+.dash-card h4{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--maroon-dark);margin-bottom:14px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.bar-label{width:80px;font-size:11.5px;color:var(--text2);text-align:right;flex-shrink:0;line-height:1.3}
+.bar-track{flex:1;background:var(--maroon-pale);border-radius:4px;height:12px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;background:var(--maroon);transition:width .5s ease}
+.bar-val{width:45px;font-size:11.5px;color:var(--text3);text-align:right;font-variant-numeric:tabular-nums}
+.chart-wrap{position:relative;height:200px}
+
+/* TABLES */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap}
+.table-header-left{display:flex;flex-direction:column;gap:2px}
+.table-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--maroon-dark);line-height:1.2}
+.table-sub{font-size:11.5px;color:var(--text3);line-height:1.3}
+.table-header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tbl-search{padding:7px 12px;border:1px solid var(--border-dark);border-radius:8px;font-size:12.5px;font-family:'DM Sans',sans-serif;color:var(--text);background:var(--bg);width:200px;outline:none;transition:border-color .15s}
+.tbl-search:focus{border-color:var(--maroon);background:#fff}
+.scroll-x{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{background:var(--maroon-pale);color:var(--maroon-dark);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px;padding:11px 16px;text-align:left;border-bottom:1px solid var(--border-dark);white-space:nowrap;vertical-align:middle}
+thead th.th-num{text-align:right}
+thead th.th-center{text-align:center}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--maroon-pale)}
+tbody td{padding:10px 16px;color:var(--text);vertical-align:middle;line-height:1.4}
+.td-code{font-family:monospace;font-size:11px;color:var(--text3);display:block}
+.td-name{font-size:12.5px;line-height:1.3}
+.td-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.td-center{text-align:center}
+.td-actions{text-align:right;white-space:nowrap;width:1px}
+.td-actions .btn{margin-left:4px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:600;letter-spacing:.2px;text-transform:uppercase;white-space:nowrap}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-orange{background:var(--orange-bg);color:var(--orange)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-gray{background:#F0ECEC;color:var(--text3)}
+.badge-accent{background:var(--accent-light);color:#7A5800}
+.badge-purple{background:var(--purple-bg);color:var(--purple)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* CAT PILLS */
+.cat-pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.cat-pork{background:#FDEAEA;color:#8B1A1A}
+.cat-beef{background:#FFF3E0;color:#7A4000}
+.cat-chicken{background:#FFF9C4;color:#7A6800}
+.cat-seafood{background:#E0F0FF;color:#0D4A8A}
+.cat-other{background:#F0E8FF;color:#4A2080}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(74,14,14,0.6);z-index:1000;align-items:flex-start;justify-content:center;padding:30px 20px;overflow-y:auto}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--rl);width:100%;max-width:560px;box-shadow:0 8px 40px rgba(74,14,14,0.2);margin:auto}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border);gap:12px}
+.modal-head h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--maroon-dark);line-height:1.2}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--text3);font-size:22px;line-height:1;padding:0 4px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;width:28px;height:28px}
+.modal-close:hover{background:var(--maroon-pale);color:var(--maroon)}
+.modal-body{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;align-items:center;gap:10px}
+
+/* FORMS */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group.full{grid-column:1/-1}
+label.lbl{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;line-height:1}
+.lbl-req::after{content:' *';color:var(--red)}
+input[type=text],input[type=number],input[type=date],select,textarea{padding:9px 12px;border:1px solid var(--border-dark);border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--text);background:var(--bg);outline:none;transition:border-color .15s,background .15s;width:100%;line-height:1.4}
+input:focus,select:focus,textarea:focus{border-color:var(--maroon);background:#fff}
+textarea{resize:vertical;min-height:70px}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236B4040'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px;cursor:pointer}
+.input-hint{font-size:11px;color:var(--text3);line-height:1.4}
+.opening-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opening-item{display:flex;flex-direction:column;gap:5px}
+.opening-item label{font-size:11px;color:var(--text2);font-weight:500}
+.ref-row{display:flex;gap:8px;align-items:flex-end}
+.ref-row input{flex:1}
+.ref-row button{flex-shrink:0;height:38px}
+
+/* ALERTS */
+.alert{padding:11px 14px;border-radius:8px;font-size:12.5px;margin-bottom:16px;border-left:3px solid;line-height:1.5}
+.alert-info{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
+.alert-warn{background:var(--orange-bg);border-color:var(--orange);color:var(--orange)}
+.alert-success{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+
+/* REPORT */
+.report-meta{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.date-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.date-filter label{font-size:12px;color:var(--text2);font-weight:600;white-space:nowrap}
+.date-filter input{width:145px}
+.report-summary{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
+.rpt-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.rpt-card .lbl2{font-size:10px;text-transform:uppercase;color:var(--text3);letter-spacing:.4px;line-height:1;margin-bottom:6px}
+.rpt-card .val2{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--maroon-dark);line-height:1}
+.report-tables{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* CHANGELOG */
+.changelog-row{display:flex;gap:12px;padding:10px 16px;border-bottom:1px solid var(--border);align-items:flex-start}
+.changelog-row:last-child{border-bottom:none}
+.cl-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:1px}
+.cl-edit{background:var(--blue-bg);color:var(--blue)}
+.cl-delete{background:var(--red-bg);color:var(--red)}
+.cl-add{background:var(--green-bg);color:var(--green)}
+.cl-period{background:var(--accent-light);color:#7A5800}
+.cl-body{flex:1}
+.cl-msg{font-size:12.5px;color:var(--text);line-height:1.4}
+.cl-time{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* PERIOD CLOSE PANEL */
+.period-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:22px;margin-bottom:20px}
+.period-panel h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--maroon-dark);margin-bottom:6px}
+.period-panel p{font-size:12.5px;color:var(--text2);line-height:1.6;margin-bottom:16px}
+
+/* EMPTY */
+.empty{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:10px;opacity:.6}
+.empty p{font-size:13px;line-height:1.5}
+.section-gap{height:16px}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:var(--maroon-dark);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;box-shadow:0 4px 20px rgba(0,0,0,0.2);transform:translateY(80px);opacity:0;transition:all .25s;pointer-events:none;display:flex;align-items:center;gap:8px;max-width:320px}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.success{background:var(--green)}
+#toast.error{background:var(--red)}
+#toast.info{background:var(--blue)}
+
+/* OVERLAY (mobile sidebar backdrop) */
+#sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:99}
+#sidebar-overlay.show{display:block}
+
+/* RESPONSIVE */
+@media(max-width:1300px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.report-summary{grid-template-columns:repeat(3,1fr)}.dash-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.report-summary{grid-template-columns:repeat(2,1fr)}.dash-grid{grid-template-columns:1fr}.report-tables{grid-template-columns:1fr}}
+@media(max-width:768px){#sidebar{transform:translateX(-100%);}#sidebar.open{transform:none}#main{margin-left:0}#hamburger{display:flex}.form-row{grid-template-columns:1fr}.kpi-grid{grid-template-columns:1fr 1fr}}
+
+@media print{
+  #sidebar,#topbar,#toast,.topbar-actions,.td-actions,.table-header-right,.btn-primary,.btn-danger,.btn-xs,.report-meta button{display:none!important}
+  #main{margin-left:0}
+  #content{padding:0}
+  .page{display:block!important}
+  .page:not(.active){display:none!important}
+  body{background:#fff}
+  .table-wrap{border:1px solid #ccc;border-radius:0}
+  .kpi-grid{grid-template-columns:repeat(3,1fr)}
+  .dash-grid,.report-tables{grid-template-columns:1fr 1fr}
+}
+
+/* ── MANUAL PAGE ── */
+.manual-hero{background:var(--maroon-dark);border-radius:var(--rl);padding:32px 36px;margin-bottom:24px;display:flex;align-items:center;gap:24px}
+.manual-hero-icon{font-size:48px;flex-shrink:0}
+.manual-hero h2{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:6px}
+.manual-hero p{font-size:13px;color:rgba(255,255,255,0.6);line-height:1.6;max-width:600px}
+.manual-tabs{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+.manual-tab{padding:8px 16px;border-radius:8px;border:1px solid var(--border-dark);background:var(--surface);color:var(--text2);font-size:12.5px;font-weight:500;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.manual-tab:hover{background:var(--maroon-pale);border-color:var(--maroon)}
+.manual-tab.active{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+.manual-section{display:none}.manual-section.active{display:block}
+.manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.manual-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:20px}
+.manual-card-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.manual-card-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.manual-card h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--maroon-dark)}
+.manual-card p{font-size:12.5px;color:var(--text2);line-height:1.7;margin-bottom:10px}
+.manual-card p:last-child{margin-bottom:0}
+.step-list{list-style:none;counter-reset:steps;display:flex;flex-direction:column;gap:10px}
+.step-list li{counter-increment:steps;display:flex;align-items:flex-start;gap:12px;font-size:12.5px;color:var(--text);line-height:1.6}
+.step-list li::before{content:counter(steps);min-width:24px;height:24px;border-radius:50%;background:var(--maroon);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}
+.tip-box{background:var(--accent-light);border:1px solid #E8C86A;border-radius:8px;padding:12px 14px;font-size:12px;color:#7A5800;line-height:1.6;margin-top:12px}
+.tip-box strong{color:#5A3E00}
+.warn-box{background:var(--red-bg);border:1px solid #EFC0C0;border-radius:8px;padding:12px 14px;font-size:12px;color:var(--red);line-height:1.6;margin-top:12px}
+.info-box{background:var(--blue-bg);border:1px solid #B8D4F0;border-radius:8px;padding:12px 14px;font-size:12px;color:var(--blue);line-height:1.6;margin-top:10px}
+.manual-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.manual-table th{background:var(--maroon-pale);color:var(--maroon-dark);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.3px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border-dark)}
+.manual-table td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:top;line-height:1.5}
+.manual-table tr:last-child td{border-bottom:none}
+.manual-table tr:hover td{background:var(--maroon-pale)}
+.faq-item{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.faq-q{padding:14px 18px;font-size:13px;font-weight:600;color:var(--maroon-dark);cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--surface)}
+.faq-q:hover{background:var(--maroon-pale)}
+.faq-q span{font-size:16px;color:var(--text3);transition:transform .2s}
+.faq-q.open span{transform:rotate(45deg)}
+.faq-a{display:none;padding:0 18px 14px;font-size:12.5px;color:var(--text2);line-height:1.7;background:var(--surface)}
+.faq-a.open{display:block}
+.shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.shortcut-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg);border-radius:7px;font-size:12px}
+.shortcut-key{background:var(--maroon-pale);color:var(--maroon-dark);border:1px solid var(--border-dark);border-radius:5px;padding:3px 8px;font-family:monospace;font-size:11px;font-weight:600;white-space:nowrap;flex-shrink:0}
+.glossary-item{display:grid;grid-template-columns:140px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+.glossary-item:last-child{border-bottom:none}
+.glossary-term{font-weight:600;color:var(--maroon-dark)}
+.glossary-def{color:var(--text2);line-height:1.6}
+@media(max-width:900px){.manual-grid{grid-template-columns:1fr}.shortcut-grid{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+
+<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <h1>Meat<span>Track</span></h1>
+    <p>Inventory &amp; Trading System</p>
+  </div>
+  <div class="nav-section">
+    <span class="nav-label">Overview</span>
+    <button class="nav-item active" onclick="nav('dashboard')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 3a1 1 0 00-1 1v6a1 1 0 001 1h6a1 1 0 001-1V4a1 1 0 00-1-1H2zm9 0a1 1 0 00-1 1v2a1 1 0 001 1h6a1 1 0 001-1V4a1 1 0 00-1-1h-6zm-9 8a1 1 0 00-1 1v6a1 1 0 001 1h6a1 1 0 001-1v-6a1 1 0 00-1-1H2zm9 4a1 1 0 00-1 1v2a1 1 0 001 1h6a1 1 0 001-1v-2a1 1 0 00-1-1h-6z"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-item" onclick="nav('report')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+      <span>Daily Report</span>
+    </button>
+  </div>
+  <div class="nav-section">
+    <span class="nav-label">Inventory</span>
+    <button class="nav-item" onclick="nav('inventory')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 3a2 2 0 100 4h12a2 2 0 100-4H4z"/><path fill-rule="evenodd" d="M3 8h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm5 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+      <span>Inventory</span>
+    </button>
+    <button class="nav-item" onclick="nav('transactions')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-14a1 1 0 00-1 1v10a3 3 0 106 0V3a1 1 0 00-1-1h-4zm4 14a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+      <span>Transactions</span>
+    </button>
+  </div>
+  <div class="nav-section">
+    <span class="nav-label">Master Data</span>
+    <button class="nav-item" onclick="nav('products')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M17.707 9.293a1 1 0 010 1.414l-7 7a1 1 0 01-1.414 0l-7-7A.997.997 0 012 10V5a3 3 0 013-3h5c.256 0 .512.098.707.293l7 7zM5 6a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+      <span>Products</span>
+    </button>
+    <button class="nav-item" onclick="nav('suppliers')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zm11 3a1 1 0 00-1 1v6h.05a2.5 2.5 0 014.9 0H19a1 1 0 001-1v-4a1 1 0 00-.293-.707l-2-2A1 1 0 0017 7h-3z"/></svg>
+      <span>Suppliers</span>
+    </button>
+    <button class="nav-item" onclick="nav('customers')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>
+      <span>Customers</span>
+    </button>
+  </div>
+  <div class="nav-section">
+    <span class="nav-label">Tools</span>
+    <button class="nav-item" onclick="nav('period')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/></svg>
+      <span>Period Close</span>
+    </button>
+    <button class="nav-item" onclick="nav('changelog')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+      <span>Change Log</span>
+    </button>
+    <button class="nav-item" onclick="nav('backup')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z"/></svg>
+      <span>Backup &amp; Restore</span>
+    </button>
+  </div>
+    <button class="nav-item" onclick="nav('manual')">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.255 0 2.443.29 3.5.804V4.804zM10.5 4.804A7.968 7.968 0 0114.5 4c1.255 0 2.443.29 3.5.804v10A7.969 7.969 0 0014.5 14c-1.255 0-2.443-.29-3.5-.804V4.804z"/></svg>
+      <span>Manual / Help</span>
+    </button>
+  <div class="sidebar-footer">
+    <p>MeatTrack v3.0<br>Offline · Data in browser storage</p>
+  </div>
+</nav>
+
+<div id="main">
+  <div id="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button id="hamburger" onclick="toggleSidebar()">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+      </button>
+      <h2 id="page-title">Dashboard</h2>
+    </div>
+    <div class="topbar-actions" id="topbar-actions"></div>
+  </div>
+
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="dash-grid" id="dash-grid-area">
+        <div class="dash-card"><h4>Stock by Category</h4><div id="chart-cat"></div></div>
+        <div class="dash-card"><h4>Stock by Branch</h4><div id="chart-branch"></div></div>
+        <div class="dash-card"><h4>7-Day Sales Trend</h4><div class="chart-wrap"><canvas id="chart-trend"></canvas></div></div>
+      </div>
+      <div class="section-gap"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="table-wrap">
+          <div class="table-header"><div class="table-header-left"><div class="table-title">⚠ Low Stock Alerts</div><div class="table-sub">At or below minimum</div></div></div>
+          <div class="scroll-x"><table><thead><tr><th>Product</th><th>Category</th><th>Branch</th><th class="th-num">Stock</th><th class="th-num">Min</th><th class="th-center">Status</th></tr></thead><tbody id="tbl-alerts"></tbody></table></div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header"><div class="table-header-left"><div class="table-title">🏆 Top 5 Products Today</div><div class="table-sub">By qty sold</div></div></div>
+          <div class="scroll-x"><table><thead><tr><th>Product</th><th>Category</th><th class="th-num">Qty Sold</th><th class="th-num">Revenue</th></tr></thead><tbody id="tbl-top5"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="page" id="page-transactions">
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-header-left"><div class="table-title">Daily Transactions Log</div><div class="table-sub">All purchases, sales, spoilage &amp; transfers</div></div>
+          <div class="table-header-right">
+            <select id="filter-txn-type" onchange="renderTxns()" style="width:170px;padding:7px 28px 7px 10px;font-size:12px">
+              <option value="">All Types</option>
+              <option>Purchase (Stock-In)</option><option>Sale</option><option>Return - Inbound</option><option>Spoilage/Waste</option><option>Transfer Out</option><option>Transfer In</option>
+            </select>
+            <input class="tbl-search" id="txn-search" type="text" placeholder="Search…" oninput="renderTxns()">
+            <button class="btn btn-info btn-sm" onclick="exportTxnsCSV()">⬇ CSV</button>
+          </div>
+        </div>
+        <div class="scroll-x"><table><thead><tr><th>Date</th><th>Type</th><th>Product</th><th>Branch</th><th class="th-num">Qty</th><th class="th-num">Unit Price</th><th class="th-num">Total</th><th>Ref No.</th><th>Party</th><th class="th-center">Action</th></tr></thead><tbody id="tbl-txns"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="page" id="page-inventory">
+      <div class="alert alert-info">Current stock is live-calculated from all transactions. Use Period Close to reset for a new period.</div>
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-header-left"><div class="table-title">Current Inventory — All Branches</div></div>
+          <div class="table-header-right">
+            <select id="filter-inv-cat" onchange="renderInventory()" style="width:130px;padding:7px 28px 7px 10px;font-size:12px"><option value="">All Categories</option><option>Pork</option><option>Beef</option><option>Chicken</option><option>Seafood</option><option>Other</option></select>
+            <select id="filter-inv-branch" onchange="renderInventory()" style="width:140px;padding:7px 28px 7px 10px;font-size:12px"><option value="">All Branches</option></select>
+            <input class="tbl-search" id="inv-search" type="text" placeholder="Search…" oninput="renderInventory()">
+            <button class="btn btn-info btn-sm" onclick="exportInvCSV()">⬇ CSV</button>
+          </div>
+        </div>
+        <div class="scroll-x"><table><thead><tr><th>Code</th><th>Product</th><th>Category</th><th>Branch</th><th class="th-num">Opening</th><th class="th-num">In</th><th class="th-num">Out</th><th class="th-num">Adjustments</th><th class="th-num">Current</th><th class="th-num">Min</th><th class="th-center">Status</th></tr></thead><tbody id="tbl-inv"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="page" id="page-products">
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-header-left"><div class="table-title">Product Master List</div><div class="table-sub">Manage all meat products and pricing</div></div>
+          <div class="table-header-right">
+            <input class="tbl-search" type="text" placeholder="Search product…" oninput="renderProducts(this.value)">
+          </div>
+        </div>
+        <div class="scroll-x"><table><thead><tr><th>Code</th><th>Name</th><th>Category</th><th class="th-num">Cost (₱)</th><th class="th-num">Selling (₱)</th><th class="th-num">Margin</th><th class="th-num">Min Stock</th><th class="th-center">Active</th><th class="th-center">Action</th></tr></thead><tbody id="tbl-products"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- SUPPLIERS -->
+    <div class="page" id="page-suppliers">
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-header-left"><div class="table-title">Supplier List</div><div class="table-sub">Manage meat suppliers and contacts</div></div>
+          <div class="table-header-right"><input class="tbl-search" type="text" placeholder="Search supplier…" oninput="renderSuppliers(this.value)"></div>
+        </div>
+        <div class="scroll-x"><table><thead><tr><th>Code</th><th>Supplier Name</th><th>Contact Person</th><th>Phone</th><th>Products Supplied</th><th class="th-center">Action</th></tr></thead><tbody id="tbl-suppliers"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div class="page" id="page-customers">
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-header-left"><div class="table-title">Customer List</div><div class="table-sub">Manage customers and buyer accounts</div></div>
+          <div class="table-header-right"><input class="tbl-search" type="text" placeholder="Search customer…" oninput="renderCustomers(this.value)"></div>
+        </div>
+        <div class="scroll-x"><table><thead><tr><th>Code</th><th>Customer Name</th><th>Contact Person</th><th>Phone</th><th class="th-center">Type</th><th class="th-center">Action</th></tr></thead><tbody id="tbl-customers"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="page" id="page-report">
+      <div class="report-meta">
+        <div class="date-filter">
+          <label>From:</label><input type="date" id="report-from" onchange="renderReport()">
+          <label>To:</label><input type="date" id="report-to" onchange="renderReport()">
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="setReportToday()">Today</button>
+        <button class="btn btn-secondary btn-sm" onclick="setReportWeek()">This Week</button>
+        <button class="btn btn-secondary btn-sm" onclick="setReportMonth()">This Month</button>
+        <button class="btn btn-info btn-sm" onclick="printReport()">🖨 Print</button>
+        <button class="btn btn-info btn-sm" onclick="exportReportCSV()">⬇ CSV</button>
+      </div>
+      <div class="report-summary" id="rpt-summary"></div>
+      <div class="report-tables">
+        <div class="table-wrap"><div class="table-header"><div class="table-title">Sales by Category</div></div><table><thead><tr><th>Category</th><th class="th-num">Qty Sold</th><th class="th-num">Revenue</th><th class="th-num">Cost</th><th class="th-num">Profit</th></tr></thead><tbody id="rpt-cat"></tbody></table></div>
+        <div class="table-wrap"><div class="table-header"><div class="table-title">Sales by Branch</div></div><table><thead><tr><th>Branch</th><th class="th-num">Qty Sold</th><th class="th-num">Revenue</th><th class="th-num">Purchases</th><th class="th-num">Spoilage</th></tr></thead><tbody id="rpt-branch"></tbody></table></div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-header"><div class="table-title">Transaction Detail</div></div>
+        <div class="scroll-x"><table><thead><tr><th>Date</th><th>Type</th><th>Product</th><th>Branch</th><th class="th-num">Qty</th><th class="th-num">Unit Price</th><th class="th-num">Total</th><th>Party</th><th>Ref</th></tr></thead><tbody id="rpt-detail"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- PERIOD CLOSE -->
+    <div class="page" id="page-period">
+      <div class="period-panel">
+        <h3>Period Close &amp; Opening Stock Reset</h3>
+        <p>Closing a period will carry the current stock levels as the new opening stock for all products across all branches. Past transactions are archived (not deleted) and a new clean period begins. Use this at the end of each month or accounting period.</p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="form-group" style="width:200px">
+            <label class="lbl">Period Label</label>
+            <input type="text" id="period-label" placeholder="e.g. May 2026">
+          </div>
+          <div style="margin-top:18px">
+            <button class="btn btn-warning" onclick="closePeriod()">⟳ Close Period &amp; Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-header"><div class="table-header-left"><div class="table-title">Period History</div><div class="table-sub">All closed periods</div></div></div>
+        <div class="scroll-x"><table><thead><tr><th>Period Label</th><th>Closed On</th><th class="th-num">Total Txns</th><th class="th-num">Total Revenue</th><th class="th-center">Action</th></tr></thead><tbody id="tbl-periods"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- CHANGELOG -->
+    <div class="page" id="page-changelog">
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-header-left"><div class="table-title">Change Log / Audit Trail</div><div class="table-sub">All adds, edits, and deletes with timestamps</div></div>
+          <div class="table-header-right">
+            <button class="btn btn-danger btn-sm" onclick="clearChangelog()">Clear Log</button>
+          </div>
+        </div>
+        <div id="changelog-body"></div>
+      </div>
+    </div>
+
+    <!-- BACKUP -->
+    <div class="page" id="page-backup">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="dash-card">
+          <h4>Export Backup</h4>
+          <p style="font-size:12.5px;color:var(--text2);line-height:1.6;margin-bottom:16px">Download all your data (products, transactions, suppliers, customers, inventory) as a JSON file. Keep this as a backup in case browser data is cleared.</p>
+          <button class="btn btn-primary" onclick="exportBackup()" style="width:100%">⬇ Download Backup (.json)</button>
+        </div>
+        <div class="dash-card">
+          <h4>Restore from Backup</h4>
+          <p style="font-size:12.5px;color:var(--text2);line-height:1.6;margin-bottom:16px">Upload a previously saved backup file to restore all data. <strong>Warning:</strong> This will overwrite your current data.</p>
+          <input type="file" id="restore-file" accept=".json" style="display:none" onchange="importBackup(event)">
+          <button class="btn btn-warning" onclick="document.getElementById('restore-file').click()" style="width:100%">⬆ Upload Backup File</button>
+        </div>
+      </div>
+      <div class="section-gap"></div>
+      <div class="dash-card">
+        <h4>Storage Info</h4>
+        <div id="storage-info" style="font-size:12.5px;color:var(--text2);line-height:2"></div>
+      </div>
+    </div>
+
+
+    <!-- MANUAL -->
+    <div class="page" id="page-manual">
+      <div class="manual-hero">
+        <div class="manual-hero-icon">📖</div>
+        <div>
+          <h2>MeatTrack User Manual</h2>
+          <p>Complete guide on how to use the MeatTrack Inventory &amp; Trading System. Select a topic below to learn more.</p>
+        </div>
+      </div>
+      <div class="manual-tabs">
+        <button class="manual-tab active" onclick="showManualTab('getting-started',this)">Getting Started</button>
+        <button class="manual-tab" onclick="showManualTab('daily-workflow',this)">Daily Workflow</button>
+        <button class="manual-tab" onclick="showManualTab('transactions',this)">Transactions</button>
+        <button class="manual-tab" onclick="showManualTab('inventory',this)">Inventory</button>
+        <button class="manual-tab" onclick="showManualTab('reports',this)">Reports</button>
+        <button class="manual-tab" onclick="showManualTab('masterdata',this)">Master Data</button>
+        <button class="manual-tab" onclick="showManualTab('tools',this)">Tools</button>
+        <button class="manual-tab" onclick="showManualTab('faq',this)">FAQ</button>
+        <button class="manual-tab" onclick="showManualTab('glossary',this)">Glossary</button>
+      </div>
+
+      <!-- GETTING STARTED -->
+      <div class="manual-section active" id="msec-getting-started">
+        <div class="manual-grid">
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#FDEAEA">🚀</div>
+              <h3>Quick Setup — First Time Use</h3>
+            </div>
+            <ol class="step-list">
+              <li>Go to <strong>Products</strong> in the sidebar. Click <strong>+ Add Product</strong> to add all your meat products with their cost price, selling price, and minimum stock level.</li>
+              <li>Go to <strong>Suppliers</strong> — add all your meat suppliers with contact details.</li>
+              <li>Go to <strong>Customers</strong> — add your regular customers. Walk-in is already pre-loaded.</li>
+              <li>Back in <strong>Products</strong>, click <strong>Edit</strong> on each product and set the <em>Opening Stock per Branch</em> — this is your current stock count at the start.</li>
+              <li>You're ready! Go to <strong>Transactions</strong> and start recording your daily purchases and sales.</li>
+            </ol>
+            <div class="tip-box"><strong>💡 Tip:</strong> Always set up Products first before recording any transactions. The system uses the Product Master to auto-fill prices.</div>
+          </div>
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#EAF2FB">🗺️</div>
+              <h3>System Overview</h3>
+            </div>
+            <p>MeatTrack is organized into sections accessible from the left sidebar:</p>
+            <table class="manual-table">
+              <thead><tr><th>Section</th><th>Purpose</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Dashboard</strong></td><td>Live KPIs, charts, alerts, top products</td></tr>
+                <tr><td><strong>Daily Report</strong></td><td>Revenue &amp; sales summary by date range</td></tr>
+                <tr><td><strong>Inventory</strong></td><td>Current stock per product per branch</td></tr>
+                <tr><td><strong>Transactions</strong></td><td>Log all purchases, sales, spoilage, transfers</td></tr>
+                <tr><td><strong>Products</strong></td><td>Product master list with pricing</td></tr>
+                <tr><td><strong>Suppliers</strong></td><td>Supplier directory</td></tr>
+                <tr><td><strong>Customers</strong></td><td>Customer directory</td></tr>
+                <tr><td><strong>Period Close</strong></td><td>Month-end stock reset</td></tr>
+                <tr><td><strong>Change Log</strong></td><td>Audit trail of all edits</td></tr>
+                <tr><td><strong>Backup &amp; Restore</strong></td><td>Data export and recovery</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="manual-card">
+          <div class="manual-card-head">
+            <div class="manual-card-icon" style="background:#EAF5EE">⚠️</div>
+            <h3>Important Things to Know Before Using</h3>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+            <div>
+              <p><strong>Data is stored in your browser</strong></p>
+              <p>All data is saved in browser localStorage — NOT on the internet. If you clear your browser history or cache, data may be deleted. Always do a regular backup from the <em>Backup &amp; Restore</em> page.</p>
+            </div>
+            <div>
+              <p><strong>One browser = one dataset</strong></p>
+              <p>Data does not sync between devices automatically. To use on multiple computers, export a backup from one device and restore it on the other device.</p>
+            </div>
+            <div>
+              <p><strong>No internet required</strong></p>
+              <p>Once the file is open in your browser, the system works fully offline. You can save the HTML file to your desktop and open it anytime without an internet connection.</p>
+            </div>
+          </div>
+          <div class="warn-box"><strong>⚠ Warning:</strong> Do NOT clear browser data or uninstall your browser without first exporting a backup from Backup &amp; Restore. Your data cannot be recovered if browser storage is cleared.</div>
+        </div>
+      </div>
+
+      <!-- DAILY WORKFLOW -->
+      <div class="manual-section" id="msec-daily-workflow">
+        <div class="manual-card" style="margin-bottom:16px">
+          <div class="manual-card-head">
+            <div class="manual-card-icon" style="background:#FFF3E0">🌅</div>
+            <h3>Recommended Daily Routine</h3>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px">
+            <div>
+              <p style="font-weight:700;color:var(--maroon-dark);margin-bottom:8px">🌄 Morning (Opening)</p>
+              <ol class="step-list">
+                <li>Open MeatTrack and check the <strong>Dashboard</strong> — review low stock alerts and yesterday's closing stock.</li>
+                <li>Record all <strong>Purchase (Stock-In)</strong> transactions for morning deliveries from suppliers.</li>
+                <li>Check the <strong>Inventory</strong> page to confirm stock levels are correct per branch.</li>
+                <li>If stock needs to be moved between branches, record a <strong>Transfer Out</strong> and matching <strong>Transfer In</strong>.</li>
+              </ol>
+            </div>
+            <div>
+              <p style="font-weight:700;color:var(--maroon-dark);margin-bottom:8px">☀️ During the Day (Operations)</p>
+              <ol class="step-list">
+                <li>Record each <strong>Sale</strong> transaction as it happens, or batch-encode at end of day.</li>
+                <li>Log any <strong>Spoilage/Waste</strong> immediately when it occurs — do not wait.</li>
+                <li>For customer returns, record a <strong>Return - Inbound</strong> transaction.</li>
+                <li>Use the <strong>Auto</strong> button on Reference No. to auto-generate PO/SO numbers.</li>
+              </ol>
+            </div>
+            <div>
+              <p style="font-weight:700;color:var(--maroon-dark);margin-bottom:8px">🌙 End of Day (Closing)</p>
+              <ol class="step-list">
+                <li>Go to <strong>Daily Report</strong> — set date to today and review total sales, revenue, and spoilage.</li>
+                <li>Click <strong>⬇ CSV</strong> to export today's report for filing.</li>
+                <li>Go to <strong>Backup &amp; Restore</strong> and click <strong>Download Backup</strong> — save your daily backup file.</li>
+                <li>At month-end, use <strong>Period Close</strong> to archive and reset for a new month.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+        <div class="info-box">💡 <strong>Best Practice:</strong> Do a backup every single day. Name your backup files clearly, e.g. <em>MeatTrack_Backup_2026-05-15.json</em>. Keep at least the last 7 days of backups in a folder on your computer or USB drive.</div>
+      </div>
+
+      <!-- TRANSACTIONS -->
+      <div class="manual-section" id="msec-transactions">
+        <div class="manual-grid">
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#EAF2FB">📝</div>
+              <h3>How to Add a Transaction</h3>
+            </div>
+            <ol class="step-list">
+              <li>Click <strong>Transactions</strong> in the sidebar, then click <strong>+ Add Transaction</strong> button (top right).</li>
+              <li>Select the <strong>Date</strong> and <strong>Transaction Type</strong> from the dropdown.</li>
+              <li>Select the <strong>Product</strong> — the price will auto-fill based on type (cost for Purchase, selling price for Sale).</li>
+              <li>Select the <strong>Branch</strong> where the transaction happened.</li>
+              <li>Enter the <strong>Quantity</strong> in pieces.</li>
+              <li>Click <strong>Auto</strong> next to Reference No. to generate a sequential reference number (PO-0001, SO-0001, etc.).</li>
+              <li>Select the <strong>Supplier or Customer</strong> if applicable.</li>
+              <li>Click <strong>Save Transaction</strong>.</li>
+            </ol>
+            <div class="tip-box"><strong>💡 Tip:</strong> For Transfers, you need TWO transactions — one <em>Transfer Out</em> from the source branch and one <em>Transfer In</em> at the destination branch. Use the same Reference No. for both.</div>
+          </div>
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#EAF5EE">📋</div>
+              <h3>Transaction Types Explained</h3>
+            </div>
+            <table class="manual-table">
+              <thead><tr><th>Type</th><th>When to Use</th><th>Effect on Stock</th></tr></thead>
+              <tbody>
+                <tr><td><span class="badge badge-blue" style="font-size:10px">Purchase (Stock-In)</span></td><td>Received goods from supplier</td><td style="color:var(--green)">+ Increases stock</td></tr>
+                <tr><td><span class="badge badge-green" style="font-size:10px">Sale</span></td><td>Sold to a customer</td><td style="color:var(--red)">– Decreases stock</td></tr>
+                <tr><td><span class="badge badge-accent" style="font-size:10px">Return - Inbound</span></td><td>Customer returned product</td><td style="color:var(--green)">+ Increases stock</td></tr>
+                <tr><td><span class="badge badge-red" style="font-size:10px">Spoilage/Waste</span></td><td>Product spoiled or damaged</td><td style="color:var(--red)">– Decreases stock</td></tr>
+                <tr><td><span class="badge badge-orange" style="font-size:10px">Transfer Out</span></td><td>Sent stock to another branch</td><td style="color:var(--red)">– Decreases source branch</td></tr>
+                <tr><td><span class="badge badge-gray" style="font-size:10px">Transfer In</span></td><td>Received stock from another branch</td><td style="color:var(--green)">+ Increases destination branch</td></tr>
+              </tbody>
+            </table>
+            <div class="warn-box"><strong>⚠ Note:</strong> Price is optional for Spoilage/Waste and Transfers — enter 0 or leave blank for these types.</div>
+          </div>
+        </div>
+        <div class="manual-card">
+          <div class="manual-card-head">
+            <div class="manual-card-icon" style="background:#FFF3E0">🔢</div>
+            <h3>Auto Reference Numbers</h3>
+          </div>
+          <p>The system auto-generates sequential reference numbers per transaction type. Click the <strong>Auto</strong> button when adding a transaction to get the next number in sequence.</p>
+          <table class="manual-table">
+            <thead><tr><th>Transaction Type</th><th>Prefix</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><td>Purchase (Stock-In)</td><td><span class="shortcut-key">PO</span></td><td>PO-0001, PO-0002…</td></tr>
+              <tr><td>Sale</td><td><span class="shortcut-key">SO</span></td><td>SO-0001, SO-0002…</td></tr>
+              <tr><td>Return - Inbound</td><td><span class="shortcut-key">RT</span></td><td>RT-0001, RT-0002…</td></tr>
+              <tr><td>Spoilage/Waste</td><td><span class="shortcut-key">WO</span></td><td>WO-0001, WO-0002…</td></tr>
+              <tr><td>Transfer Out / In</td><td><span class="shortcut-key">TR</span></td><td>TR-0001, TR-0002…</td></tr>
+            </tbody>
+          </table>
+          <div class="tip-box"><strong>💡 Tip:</strong> Reference numbers reset to 0001 after a Period Close. This helps organize records per accounting period.</div>
+        </div>
+      </div>
+
+      <!-- INVENTORY -->
+      <div class="manual-section" id="msec-inventory">
+        <div class="manual-grid">
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#EAF5EE">📦</div>
+              <h3>How Inventory is Calculated</h3>
+            </div>
+            <p>Stock levels are calculated <strong>automatically</strong> from all transactions. You do not manually edit the current stock.</p>
+            <div style="background:var(--maroon-pale);border-radius:8px;padding:14px;font-size:13px;text-align:center;font-family:monospace;color:var(--maroon-dark);line-height:2;margin:10px 0">
+              Current Stock =<br>Opening Stock<br>+ Purchases + Returns + Transfers In<br>− Sales − Spoilage − Transfers Out
+            </div>
+            <p>The only manual input is the <strong>Opening Stock</strong> — set this once per product per branch in the Products page when you first set up, or after a Period Close.</p>
+            <div class="info-box">💡 The Inventory page has filters for <strong>Category</strong> and <strong>Branch</strong> — use these to quickly view only the branch or product type you need.</div>
+          </div>
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#FDEAEA">⚠️</div>
+              <h3>Stock Status Indicators</h3>
+            </div>
+            <p>Every product-branch row shows a color-coded status:</p>
+            <table class="manual-table">
+              <thead><tr><th>Status</th><th>Meaning</th><th>Action Required</th></tr></thead>
+              <tbody>
+                <tr><td><span class="badge badge-green"><span class="dot"></span>OK</span></td><td>Stock is above minimum level</td><td>No action needed</td></tr>
+                <tr><td><span class="badge badge-orange"><span class="dot"></span>Low Stock</span></td><td>Stock is below minimum level but not zero</td><td>Order from supplier soon</td></tr>
+                <tr><td><span class="badge badge-red"><span class="dot"></span>Out of Stock</span></td><td>Zero or negative stock</td><td>Order immediately!</td></tr>
+              </tbody>
+            </table>
+            <p style="margin-top:12px">The <strong>Dashboard</strong> shows all Low Stock and Out of Stock items automatically in the alerts panel. The <strong>Minimum Level</strong> per product is set in the Products page.</p>
+            <div class="tip-box"><strong>💡 Tip:</strong> Set your minimum stock level to the amount you need to last until your next delivery — e.g. if you sell 20 pcs/day and deliver every 2 days, set minimum to 40.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="manual-section" id="msec-reports">
+        <div class="manual-grid">
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#EAF2FB">📈</div>
+              <h3>Daily Report — How to Use</h3>
+            </div>
+            <ol class="step-list">
+              <li>Click <strong>Daily Report</strong> in the sidebar.</li>
+              <li>Set the <strong>From</strong> and <strong>To</strong> dates for the period you want to review.</li>
+              <li>Use quick buttons: <strong>Today</strong>, <strong>This Week</strong>, <strong>This Month</strong> for common date ranges.</li>
+              <li>Review the 6 summary cards at the top — Transactions, Units Sold, Revenue, Cost, Profit, Spoilage.</li>
+              <li>Review the <strong>Sales by Category</strong> table to see which meat type is selling most.</li>
+              <li>Review the <strong>Sales by Branch</strong> table to compare branch performance.</li>
+              <li>Scroll down to see full <strong>Transaction Detail</strong> for the selected period.</li>
+              <li>Click <strong>⬇ CSV</strong> to export for Excel or <strong>🖨 Print</strong> for a printed report.</li>
+            </ol>
+            <div class="tip-box"><strong>💡 Tip:</strong> For month-end reporting, set From = first day of month, To = last day of month. The Gross Profit shows your earnings after subtracting purchase cost from sales revenue.</div>
+          </div>
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#EAF5EE">📊</div>
+              <h3>Dashboard Charts Explained</h3>
+            </div>
+            <table class="manual-table">
+              <thead><tr><th>Chart</th><th>What It Shows</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Stock by Category</strong></td><td>Current total inventory per meat category (Pork, Beef, Chicken, etc.) as horizontal bars</td></tr>
+                <tr><td><strong>Stock by Branch</strong></td><td>Current total inventory per branch — quickly see which branch has more or less stock</td></tr>
+                <tr><td><strong>7-Day Sales Trend</strong></td><td>Line chart showing daily revenue for the past 7 days — spot upward/downward trends</td></tr>
+                <tr><td><strong>Top 5 Products Today</strong></td><td>Best-selling products today ranked by quantity sold</td></tr>
+                <tr><td><strong>Low Stock Alerts</strong></td><td>All products currently at or below minimum stock level</td></tr>
+              </tbody>
+            </table>
+            <div class="info-box">💡 Click <strong>↻ Refresh</strong> on the Dashboard to reload all live data anytime.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MASTER DATA -->
+      <div class="manual-section" id="msec-masterdata">
+        <div class="manual-grid">
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#F0E8FF">🏷️</div>
+              <h3>Managing Products</h3>
+            </div>
+            <ol class="step-list">
+              <li>Go to <strong>Products</strong> → click <strong>+ Add Product</strong>.</li>
+              <li>Enter a unique <strong>Product Code</strong> (e.g. PORK-001). This cannot be changed later.</li>
+              <li>Enter the <strong>Product Name</strong>, <strong>Category</strong>, <strong>Cost Price</strong>, and <strong>Selling Price</strong>.</li>
+              <li>Set <strong>Min Stock Level</strong> — this is the alert threshold per branch.</li>
+              <li>Set <strong>Opening Stock per Branch</strong> — enter the current physical count for each branch.</li>
+              <li>Click <strong>Save Product</strong>.</li>
+            </ol>
+            <p style="margin-top:10px">To <strong>Edit</strong> a product, click the <strong>Edit</strong> button on its row. To deactivate a product, set Status to <em>Inactive</em> — it will no longer appear in transaction dropdowns.</p>
+            <div class="tip-box"><strong>💡 Tip:</strong> The system auto-calculates profit margin % on the Products page. Green badge = good margin (30%+), Yellow = fair (15-30%), Red = low (&lt;15%).</div>
+          </div>
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:#E0F0FF">🚚</div>
+              <h3>Managing Suppliers &amp; Customers</h3>
+            </div>
+            <p><strong>Suppliers</strong> — Go to Suppliers → click <strong>+ Add Supplier</strong>. Fill in supplier code, name, contact person, and phone number. The <em>Products Supplied</em> field helps you remember which supplier provides which product category.</p>
+            <p><strong>Customers</strong> — Go to Customers → click <strong>+ Add Customer</strong>. Assign a Customer Type: Walk-in, Regular, Wholesale, Restaurant, or Supermarket.</p>
+            <p>Both suppliers and customers appear in the <strong>Supplier/Customer dropdown</strong> when recording transactions — so always add them here first before recording transactions.</p>
+            <div class="info-box">💡 The default <em>Walk-in</em> customer is pre-loaded and cannot be deleted. Use it for all cash sales without a specific customer.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOLS -->
+      <div class="manual-section" id="msec-tools">
+        <div class="manual-grid">
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:var(--accent-light)">⟳</div>
+              <h3>Period Close — Month-End Reset</h3>
+            </div>
+            <p>Use Period Close at the <strong>end of each month</strong> (or accounting period) to:</p>
+            <ol class="step-list">
+              <li>Go to <strong>Period Close</strong> in the sidebar.</li>
+              <li>Enter a <strong>Period Label</strong> — e.g. <em>April 2026</em>.</li>
+              <li>Click <strong>⟳ Close Period &amp; Reset</strong> and confirm.</li>
+              <li>The system will: set current stock as new opening stock, archive all transactions, and reset reference number counters.</li>
+              <li>A new clean period begins — you can start recording fresh transactions.</li>
+            </ol>
+            <p>Archived periods are listed below — click <strong>⬇ CSV</strong> to export any archived period's transactions anytime.</p>
+            <div class="warn-box"><strong>⚠ Important:</strong> Always export a <strong>Backup</strong> from Backup &amp; Restore BEFORE doing a Period Close. This ensures you have a full copy of all data before archiving.</div>
+          </div>
+          <div class="manual-card">
+            <div class="manual-card-head">
+              <div class="manual-card-icon" style="background:var(--green-bg)">💾</div>
+              <h3>Backup &amp; Restore Guide</h3>
+            </div>
+            <p><strong>How to Export a Backup:</strong></p>
+            <ol class="step-list">
+              <li>Go to <strong>Backup &amp; Restore</strong> in the sidebar.</li>
+              <li>Click <strong>⬇ Download Backup (.json)</strong>.</li>
+              <li>Save the file to your computer, USB drive, or Google Drive.</li>
+              <li>Recommended: back up daily, keep the last 7 backups.</li>
+            </ol>
+            <p style="margin-top:12px"><strong>How to Restore from Backup:</strong></p>
+            <ol class="step-list">
+              <li>Go to <strong>Backup &amp; Restore</strong>.</li>
+              <li>Click <strong>⬆ Upload Backup File</strong>.</li>
+              <li>Select your saved <em>.json</em> backup file.</li>
+              <li>Confirm the restore — all current data will be replaced with the backup.</li>
+            </ol>
+            <div class="tip-box"><strong>💡 Tip:</strong> To transfer data to another computer — export backup on Computer A, copy the .json file to Computer B (via USB or email), then restore it on Computer B.</div>
+          </div>
+        </div>
+        <div class="manual-card">
+          <div class="manual-card-head">
+            <div class="manual-card-icon" style="background:var(--blue-bg)">📋</div>
+            <h3>Change Log — Audit Trail</h3>
+          </div>
+          <p>Every add, edit, and delete action is automatically recorded in the <strong>Change Log</strong> with a timestamp. This helps you track who changed what and when.</p>
+          <p>Go to <strong>Change Log</strong> in the sidebar to see the full history. You can clear the log anytime using the <strong>Clear Log</strong> button — but note that cleared logs cannot be recovered.</p>
+          <div class="info-box">💡 The Change Log keeps up to <strong>500 entries</strong>. Older entries are automatically removed when the limit is reached. Export a backup regularly to preserve long-term history.</div>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="manual-section" id="msec-faq">
+        <div class="manual-card">
+          <div class="manual-card-head">
+            <div class="manual-card-icon" style="background:#EAF2FB">❓</div>
+            <h3>Frequently Asked Questions</h3>
+          </div>
+          <div id="faq-list"></div>
+        </div>
+      </div>
+
+      <!-- GLOSSARY -->
+      <div class="manual-section" id="msec-glossary">
+        <div class="manual-card">
+          <div class="manual-card-head">
+            <div class="manual-card-icon" style="background:#F0E8FF">📖</div>
+            <h3>Glossary of Terms</h3>
+          </div>
+          <div id="glossary-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-bg" id="modal-txn">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modal-txn-title">Add Transaction</h3><button class="modal-close" onclick="closeModal('modal-txn')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="lbl lbl-req">Date</label><input type="date" id="txn-date"></div>
+        <div class="form-group"><label class="lbl lbl-req">Transaction Type</label>
+          <select id="txn-type" onchange="autoFillPrice()">
+            <option value="">Select type…</option><option>Purchase (Stock-In)</option><option>Sale</option><option>Return - Inbound</option><option>Spoilage/Waste</option><option>Transfer Out</option><option>Transfer In</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="lbl lbl-req">Product</label><select id="txn-product" onchange="autoFillPrice()"><option value="">Select product…</option></select></div>
+        <div class="form-group"><label class="lbl lbl-req">Branch</label><select id="txn-branch"><option value="">Select branch…</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="lbl lbl-req">Quantity (pcs)</label><input type="number" id="txn-qty" min="1" placeholder="0"></div>
+        <div class="form-group"><label class="lbl">Unit Price (₱) <span style="font-size:10px;color:var(--text3);text-transform:none;font-weight:400">auto-filled</span></label><input type="number" id="txn-price" min="0" step="0.01" placeholder="0.00"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="lbl">Supplier / Customer</label><select id="txn-party"><option value="">N/A</option></select></div>
+        <div class="form-group">
+          <label class="lbl">Reference No. <span style="font-size:10px;color:var(--text3);text-transform:none;font-weight:400">auto-generated</span></label>
+          <div class="ref-row">
+            <input type="text" id="txn-ref" placeholder="e.g. PO-0001">
+            <button class="btn btn-secondary btn-sm" onclick="genRef()" type="button">Auto</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-group full"><label class="lbl">Destination Branch (Transfer only)</label><select id="txn-dest"><option value="">N/A</option></select></div>
+      <div class="form-group full"><label class="lbl">Remarks</label><textarea id="txn-remarks" placeholder="Optional notes…"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-txn')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTxn()">Save Transaction</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-product">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modal-product-title">Add Product</h3><button class="modal-close" onclick="closeModal('modal-product')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="lbl lbl-req">Product Code</label><input type="text" id="p-code" placeholder="e.g. PORK-001"></div>
+        <div class="form-group"><label class="lbl lbl-req">Category</label><select id="p-cat"><option value="">Select…</option><option>Pork</option><option>Beef</option><option>Chicken</option><option>Seafood</option><option>Other</option></select></div>
+      </div>
+      <div class="form-group full"><label class="lbl lbl-req">Product Name</label><input type="text" id="p-name" placeholder="e.g. Pork Belly"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="lbl">Cost Price (₱)</label><input type="number" id="p-cost" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="form-group"><label class="lbl">Selling Price (₱)</label><input type="number" id="p-sell" min="0" step="0.01" placeholder="0.00"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="lbl">Min Stock Level (pcs)</label><input type="number" id="p-min" min="0" placeholder="10"></div>
+        <div class="form-group"><label class="lbl">Status</label><select id="p-active"><option value="Yes">Active</option><option value="No">Inactive</option></select></div>
+      </div>
+      <div class="form-group full"><label class="lbl">Opening Stock per Branch</label><div class="input-hint" style="margin-bottom:8px">Set initial stock count for each branch</div><div class="opening-grid" id="p-opening-stocks"></div></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-product')">Cancel</button><button class="btn btn-primary" onclick="saveProduct()">Save Product</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-supplier">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modal-sup-title">Add Supplier</h3><button class="modal-close" onclick="closeModal('modal-supplier')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="form-group"><label class="lbl lbl-req">Supplier Code</label><input type="text" id="s-code" placeholder="SUP-001"></div><div class="form-group"><label class="lbl lbl-req">Supplier Name</label><input type="text" id="s-name" placeholder="Name"></div></div>
+      <div class="form-row"><div class="form-group"><label class="lbl">Contact Person</label><input type="text" id="s-contact" placeholder="Full name"></div><div class="form-group"><label class="lbl">Phone</label><input type="text" id="s-phone" placeholder="+63…"></div></div>
+      <div class="form-group full"><label class="lbl">Address</label><input type="text" id="s-address" placeholder="Address"></div>
+      <div class="form-group full"><label class="lbl">Products Supplied</label><input type="text" id="s-products" placeholder="e.g. Pork, Beef"></div>
+      <div class="form-group full"><label class="lbl">Remarks</label><textarea id="s-remarks" placeholder="Optional notes…"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-supplier')">Cancel</button><button class="btn btn-primary" onclick="saveSupplier()">Save Supplier</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-customer">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modal-cust-title">Add Customer</h3><button class="modal-close" onclick="closeModal('modal-customer')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="form-group"><label class="lbl lbl-req">Customer Code</label><input type="text" id="c-code" placeholder="CUST-001"></div><div class="form-group"><label class="lbl lbl-req">Customer Name</label><input type="text" id="c-name" placeholder="Name"></div></div>
+      <div class="form-row"><div class="form-group"><label class="lbl">Contact Person</label><input type="text" id="c-contact" placeholder="Full name"></div><div class="form-group"><label class="lbl">Phone</label><input type="text" id="c-phone" placeholder="+63…"></div></div>
+      <div class="form-row"><div class="form-group"><label class="lbl">Address</label><input type="text" id="c-address" placeholder="Address"></div><div class="form-group"><label class="lbl">Customer Type</label><select id="c-type"><option>Walk-in</option><option>Regular</option><option>Wholesale</option><option>Restaurant</option><option>Supermarket</option></select></div></div>
+      <div class="form-group full"><label class="lbl">Remarks</label><textarea id="c-remarks" placeholder="Optional notes…"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-customer')">Cancel</button><button class="btn btn-primary" onclick="saveCustomer()">Save Customer</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA & STORAGE
+// ═══════════════════════════════════════════
+const BRANCHES=['Main Branch','Branch A','Branch B','Branch C','Stall 1','Stall 2'];
+const CATS=['Pork','Beef','Chicken','Seafood','Other'];
+const TXN_TYPES=['Purchase (Stock-In)','Sale','Return - Inbound','Spoilage/Waste','Transfer Out','Transfer In'];
+const REF_PREFIXES={'Purchase (Stock-In)':'PO','Sale':'SO','Return - Inbound':'RT','Spoilage/Waste':'WO','Transfer Out':'TR','Transfer In':'TR'};
+
+const SEED_PRODUCTS=[
+  {id:'PORK-001',code:'PORK-001',name:'Pork Belly',cat:'Pork',cost:110,sell:160,min:10,active:'Yes'},
+  {id:'PORK-002',code:'PORK-002',name:'Pork Liempo',cat:'Pork',cost:105,sell:155,min:10,active:'Yes'},
+  {id:'PORK-003',code:'PORK-003',name:'Pork Kasim',cat:'Pork',cost:95,sell:140,min:8,active:'Yes'},
+  {id:'PORK-004',code:'PORK-004',name:'Pork Pigue',cat:'Pork',cost:98,sell:145,min:8,active:'Yes'},
+  {id:'PORK-005',code:'PORK-005',name:'Pork Ribs',cat:'Pork',cost:120,sell:180,min:5,active:'Yes'},
+  {id:'BEEF-001',code:'BEEF-001',name:'Beef Brisket',cat:'Beef',cost:280,sell:380,min:5,active:'Yes'},
+  {id:'BEEF-002',code:'BEEF-002',name:'Beef Kenchi',cat:'Beef',cost:260,sell:360,min:5,active:'Yes'},
+  {id:'BEEF-003',code:'BEEF-003',name:'Beef Bulalo',cat:'Beef',cost:300,sell:420,min:5,active:'Yes'},
+  {id:'BEEF-004',code:'BEEF-004',name:'Ground Beef',cat:'Beef',cost:240,sell:320,min:8,active:'Yes'},
+  {id:'CHKN-001',code:'CHKN-001',name:'Whole Chicken',cat:'Chicken',cost:180,sell:240,min:10,active:'Yes'},
+  {id:'CHKN-002',code:'CHKN-002',name:'Chicken Breast',cat:'Chicken',cost:160,sell:210,min:10,active:'Yes'},
+  {id:'CHKN-003',code:'CHKN-003',name:'Chicken Thigh',cat:'Chicken',cost:140,sell:190,min:10,active:'Yes'},
+  {id:'CHKN-004',code:'CHKN-004',name:'Chicken Wings',cat:'Chicken',cost:130,sell:175,min:10,active:'Yes'},
+  {id:'SEAF-001',code:'SEAF-001',name:'Bangus',cat:'Seafood',cost:80,sell:130,min:8,active:'Yes'},
+  {id:'SEAF-002',code:'SEAF-002',name:'Tilapia',cat:'Seafood',cost:70,sell:110,min:8,active:'Yes'},
+  {id:'SEAF-003',code:'SEAF-003',name:'Shrimp',cat:'Seafood',cost:200,sell:300,min:5,active:'Yes'},
+  {id:'SEAF-004',code:'SEAF-004',name:'Squid',cat:'Seafood',cost:150,sell:220,min:5,active:'Yes'},
+  {id:'OTHR-001',code:'OTHR-001',name:'Hotdog',cat:'Other',cost:60,sell:100,min:15,active:'Yes'},
+  {id:'OTHR-002',code:'OTHR-002',name:'Longganisa',cat:'Other',cost:80,sell:130,min:10,active:'Yes'},
+  {id:'OTHR-003',code:'OTHR-003',name:'Tocino',cat:'Other',cost:90,sell:145,min:10,active:'Yes'},
+];
+const SEED_SUPPLIERS=[
+  {id:'SUP-001',code:'SUP-001',name:'Supplier 1',contact:'Juan Cruz',phone:'09171234567',address:'Bulacan',products:'Pork, Beef',remarks:''},
+  {id:'SUP-002',code:'SUP-002',name:'Supplier 2',contact:'Maria Santos',phone:'09181234567',address:'Pampanga',products:'Chicken',remarks:''},
+  {id:'SUP-003',code:'SUP-003',name:'Supplier 3',contact:'Pedro Reyes',phone:'09191234567',address:'Batangas',products:'Seafood',remarks:''},
+];
+const SEED_CUSTOMERS=[
+  {id:'CUST-001',code:'CUST-001',name:'Walk-in',contact:'',phone:'',address:'',type:'Walk-in',remarks:''},
+  {id:'CUST-002',code:'CUST-002',name:'Customer A',contact:'Ana Ramos',phone:'09271234567',address:'Pulilan',type:'Regular',remarks:''},
+  {id:'CUST-003',code:'CUST-003',name:'Customer B',contact:'Ben Torres',phone:'09281234567',address:'Malolos',type:'Wholesale',remarks:''},
+];
+
+const today=new Date().toISOString().split('T')[0];
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function LS(k,d){try{const v=localStorage.getItem('mt3_'+k);return v?JSON.parse(v):d}catch{return d}}
+function SS(k,v){localStorage.setItem('mt3_'+k,JSON.stringify(v))}
+
+function initData(){
+  if(localStorage.getItem('mt3_init')) return;
+  const op={};
+  SEED_PRODUCTS.forEach(p=>BRANCHES.forEach(b=>{op[p.id+'__'+b]=Math.floor(Math.random()*40)+10}));
+  // Seed 7 days of transactions for the trend chart
+  const txns=[];
+  for(let d=6;d>=0;d--){
+    const dt=new Date();dt.setDate(dt.getDate()-d);
+    const ds=dt.toISOString().split('T')[0];
+    const nSales=Math.floor(Math.random()*6)+3;
+    for(let i=0;i<nSales;i++){
+      const p=SEED_PRODUCTS[Math.floor(Math.random()*SEED_PRODUCTS.length)];
+      const branch=BRANCHES[Math.floor(Math.random()*BRANCHES.length)];
+      txns.push({id:uid(),date:ds,type:'Sale',productId:p.id,branch,qty:Math.floor(Math.random()*10)+1,price:p.sell,party:'CUST-001',ref:'SO-'+uid().slice(0,4).toUpperCase(),dest:'',remarks:''});
+    }
+    // Add a purchase each day
+    const p=SEED_PRODUCTS[Math.floor(Math.random()*SEED_PRODUCTS.length)];
+    txns.push({id:uid(),date:ds,type:'Purchase (Stock-In)',productId:p.id,branch:'Main Branch',qty:Math.floor(Math.random()*30)+10,price:p.cost,party:'SUP-001',ref:'PO-'+uid().slice(0,4).toUpperCase(),dest:'',remarks:''});
+  }
+  SS('products',SEED_PRODUCTS);SS('suppliers',SEED_SUPPLIERS);SS('customers',SEED_CUSTOMERS);
+  SS('txns',txns);SS('opening',op);SS('changelog',[]);SS('periods',[]);
+  SS('ref_counters',{});
+  localStorage.setItem('mt3_init','1');
+}
+initData();
+
+const getProducts=()=>LS('products',[]);
+const getSuppliers=()=>LS('suppliers',[]);
+const getCustomers=()=>LS('customers',[]);
+const getTxns=()=>LS('txns',[]);
+const getOpening=()=>LS('opening',{});
+const getChangelog=()=>LS('changelog',[]);
+const getPeriods=()=>LS('periods',[]);
+
+// ═══ CHANGELOG ═══
+function logChange(action,msg){
+  const cl=getChangelog();
+  cl.unshift({id:uid(),action,msg,ts:new Date().toISOString()});
+  if(cl.length>500)cl.splice(500);
+  SS('changelog',cl);
+}
+
+// ═══ AUTO REF NUMBER ═══
+function genRef(){
+  const type=document.getElementById('txn-type').value;
+  if(!type){toast('Select a transaction type first.','error');return}
+  const prefix=REF_PREFIXES[type]||'TX';
+  const counters=LS('ref_counters',{});
+  counters[prefix]=(counters[prefix]||0)+1;
+  SS('ref_counters',counters);
+  document.getElementById('txn-ref').value=prefix+'-'+String(counters[prefix]).padStart(4,'0');
+}
+
+// ═══ AUTO FILL PRICE ═══
+function autoFillPrice(){
+  const type=document.getElementById('txn-type').value;
+  const prodId=document.getElementById('txn-product').value;
+  if(!prodId||!type)return;
+  const p=getProducts().find(x=>x.id===prodId);
+  if(!p)return;
+  if(type==='Sale')document.getElementById('txn-price').value=p.sell;
+  else if(type==='Purchase (Stock-In)')document.getElementById('txn-price').value=p.cost;
+  else document.getElementById('txn-price').value=0;
+}
+
+// ═══ INVENTORY CALC ═══
+function calcInventory(){
+  const op=getOpening(),txns=getTxns(),prods=getProducts();
+  return prods.flatMap(p=>BRANCHES.map(b=>{
+    const o=op[p.id+'__'+b]||0;
+    let purchases=0,sales=0,returns=0,spoilage=0,tIn=0,tOut=0;
+    txns.filter(t=>t.productId===p.id&&t.branch===b).forEach(t=>{
+      const q=+t.qty||0;
+      if(t.type==='Purchase (Stock-In)')purchases+=q;
+      else if(t.type==='Sale')sales+=q;
+      else if(t.type==='Return - Inbound')returns+=q;
+      else if(t.type==='Spoilage/Waste')spoilage+=q;
+      else if(t.type==='Transfer In')tIn+=q;
+      else if(t.type==='Transfer Out')tOut+=q;
+    });
+    return{product:p,branch:b,op:o,purchases,sales,returns,spoilage,transfers:tIn-tOut,in:purchases+returns+tIn,out:sales+spoilage+tOut,adj:returns-spoilage+(tIn-tOut),current:o+purchases-sales+returns-spoilage+tIn-tOut,min:p.min||10};
+  }));
+}
+
+// ═══ NAV ═══
+const PAGE_TITLES={dashboard:'Dashboard',manual:'Manual & Help Guide',transactions:'Daily Transactions Log',inventory:'Inventory',products:'Product Master List',suppliers:'Supplier List',customers:'Customer List',report:'Daily Report',period:'Period Close',changelog:'Change Log',backup:'Backup & Restore'};
+const PAGE_BTNS={
+  transactions:`<button class="btn btn-primary" onclick="openTxnModal()">+ Add Transaction</button>`,
+  products:`<button class="btn btn-primary" onclick="openProductModal()">+ Add Product</button>`,
+  suppliers:`<button class="btn btn-primary" onclick="openSupplierModal()">+ Add Supplier</button>`,
+  customers:`<button class="btn btn-primary" onclick="openCustomerModal()">+ Add Customer</button>`,
+  dashboard:`<button class="btn btn-secondary btn-sm" onclick="renderDashboard()">↻ Refresh</button>`,
+};
+function nav(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.getAttribute('onclick')===`nav('${page}')`)n.classList.add('active')});
+  document.getElementById('page-title').textContent=PAGE_TITLES[page]||page;
+  document.getElementById('topbar-actions').innerHTML=PAGE_BTNS[page]||'';
+  closeSidebar();
+  const renders={dashboard:renderDashboard,manual:renderManual,transactions:renderTxns,inventory:renderInventory,products:renderProducts,suppliers:renderSuppliers,customers:renderCustomers,report:renderReport,period:renderPeriod,changelog:renderChangelog,backup:renderBackup};
+  if(renders[page])renders[page]();
+}
+
+// Mobile sidebar
+function toggleSidebar(){const s=document.getElementById('sidebar'),o=document.getElementById('sidebar-overlay');s.classList.toggle('open');o.classList.toggle('show')}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebar-overlay').classList.remove('show')}
+
+// ═══ HELPERS ═══
+function peso(n){return'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function catPill(c){const m={Pork:'pork',Beef:'beef',Chicken:'chicken',Seafood:'seafood',Other:'other'};return`<span class="cat-pill cat-${m[c]||'other'}">${c}</span>`}
+function statusBadge(cur,min){
+  if(cur<=0)return'<span class="badge badge-red"><span class="dot"></span>Out of Stock</span>';
+  if(cur<min)return'<span class="badge badge-orange"><span class="dot"></span>Low Stock</span>';
+  return'<span class="badge badge-green"><span class="dot"></span>OK</span>';
+}
+function txnBadge(type){const m={'Purchase (Stock-In)':'blue','Sale':'green','Return - Inbound':'accent','Spoilage/Waste':'red','Transfer Out':'orange','Transfer In':'gray'};return`<span class="badge badge-${m[type]||'gray'}">${type}</span>`}
+function productName(id){const p=getProducts().find(x=>x.id===id);return p?p.name:id}
+function partyName(id){const a=[...getSuppliers(),...getCustomers()];const f=a.find(x=>x.id===id);return f?f.name:id||''}
+function empty(msg){return`<tr><td colspan="20"><div class="empty"><div class="empty-icon">📦</div><p>${msg||'No records found.'}</p></div></td></tr>`}
+function fmtDate(iso){if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'})}
+function last7Days(){const d=[];for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);d.push(dt.toISOString().split('T')[0])}return d}
+
+// CSV helper
+function downloadCSV(name,rows){
+  const csv=rows.map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);a.download=name;a.click();
+}
+
+// ═══ DASHBOARD ═══
+let trendChart=null;
+function renderDashboard(){
+  const txns=getTxns(),inv=calcInventory();
+  const td=txns.filter(t=>t.date===today);
+  const totalStock=inv.reduce((s,r)=>s+(r.current>0?r.current:0),0);
+  const todaySQty=td.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0),0);
+  const todayRev=td.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+  const todayPQty=td.filter(t=>t.type==='Purchase (Stock-In)').reduce((s,t)=>s+(+t.qty||0),0);
+  const todayCost=td.filter(t=>t.type==='Purchase (Stock-In)').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+  const todaySpoil=td.filter(t=>t.type==='Spoilage/Waste').reduce((s,t)=>s+(+t.qty||0),0);
+  const lowCount=inv.filter(r=>r.current>0&&r.current<r.min).length;
+  const outCount=inv.filter(r=>r.current<=0).length;
+
+  document.getElementById('kpi-grid').innerHTML=[
+    {l:'Total Stock',v:totalStock.toLocaleString(),s:'pcs · all branches',c:''},
+    {l:"Today's Sales",v:todaySQty.toLocaleString(),s:peso(todayRev),c:'green'},
+    {l:"Today's Purchases",v:todayPQty.toLocaleString(),s:peso(todayCost)+' cost',c:'blue'},
+    {l:'Spoilage Today',v:todaySpoil.toLocaleString(),s:'units lost',c:'orange'},
+    {l:'Low Stock',v:lowCount.toString(),s:'items need restock',c:'accent'},
+    {l:'Out of Stock',v:outCount.toString(),s:'zero inventory',c:''},
+  ].map(k=>`<div class="kpi-card ${k.c}"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div><div class="kpi-sub">${k.s}</div></div>`).join('');
+
+  // Cat bars
+  const catT=CATS.map(c=>({c,t:inv.filter(r=>r.product.cat===c).reduce((s,r)=>s+(r.current>0?r.current:0),0)}));
+  const maxC=Math.max(...catT.map(x=>x.t),1);
+  document.getElementById('chart-cat').innerHTML=catT.map(x=>`<div class="bar-row"><div class="bar-label">${x.c}</div><div class="bar-track"><div class="bar-fill" style="width:${(x.t/maxC*100).toFixed(0)}%"></div></div><div class="bar-val">${x.t.toLocaleString()}</div></div>`).join('');
+
+  // Branch bars
+  const brT=BRANCHES.map(b=>({b,t:inv.filter(r=>r.branch===b).reduce((s,r)=>s+(r.current>0?r.current:0),0)}));
+  const maxB=Math.max(...brT.map(x=>x.t),1);
+  document.getElementById('chart-branch').innerHTML=brT.map(x=>`<div class="bar-row"><div class="bar-label" style="width:88px">${x.b}</div><div class="bar-track"><div class="bar-fill" style="width:${(x.t/maxB*100).toFixed(0)}%;background:var(--maroon-light)"></div></div><div class="bar-val">${x.t.toLocaleString()}</div></div>`).join('');
+
+  // 7-day trend chart
+  const days=last7Days();
+  const revData=days.map(d=>txns.filter(t=>t.date===d&&t.type==='Sale').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0));
+  const labels=days.map(d=>{const dt=new Date(d);return dt.toLocaleDateString('en-PH',{month:'short',day:'numeric'})});
+  if(trendChart)trendChart.destroy();
+  trendChart=new Chart(document.getElementById('chart-trend'),{
+    type:'line',
+    data:{labels,datasets:[{label:'Revenue (₱)',data:revData,borderColor:'#7B1E1E',backgroundColor:'rgba(123,30,30,0.08)',tension:.4,pointBackgroundColor:'#7B1E1E',pointRadius:4,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'₱'+Number(v).toLocaleString('en-PH'),font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}
+  });
+
+  // Low stock alerts
+  const alerts=inv.filter(r=>r.current<=r.min);
+  document.getElementById('tbl-alerts').innerHTML=alerts.length?alerts.slice(0,8).map(r=>`<tr><td><span class="td-code">${r.product.code}</span><span class="td-name">${r.product.name}</span></td><td>${catPill(r.product.cat)}</td><td>${r.branch}</td><td class="td-num" style="font-weight:600">${r.current}</td><td class="td-num">${r.min}</td><td class="td-center">${statusBadge(r.current,r.min)}</td></tr>`).join(''):empty('All items stocked well!');
+
+  // Top 5 products today
+  const salesMap={};
+  td.filter(t=>t.type==='Sale').forEach(t=>{
+    if(!salesMap[t.productId])salesMap[t.productId]={qty:0,rev:0};
+    salesMap[t.productId].qty+=(+t.qty||0);salesMap[t.productId].rev+=(+t.qty||0)*(+t.price||0);
+  });
+  const top5=Object.entries(salesMap).sort((a,b)=>b[1].qty-a[1].qty).slice(0,5);
+  document.getElementById('tbl-top5').innerHTML=top5.length?top5.map(([id,v])=>{
+    const p=getProducts().find(x=>x.id===id)||{name:id,cat:'Other'};
+    return`<tr><td><span class="td-code">${id}</span><span class="td-name">${p.name}</span></td><td>${catPill(p.cat)}</td><td class="td-num" style="font-weight:600">${v.qty}</td><td class="td-num">${peso(v.rev)}</td></tr>`;
+  }).join(''):empty('No sales recorded today yet.');
+}
+
+// ═══ TRANSACTIONS ═══
+function renderTxns(){
+  const search=(document.getElementById('txn-search')||{}).value||'';
+  const typeFilter=(document.getElementById('filter-txn-type')||{}).value||'';
+  let txns=[...getTxns()].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  if(typeFilter)txns=txns.filter(t=>t.type===typeFilter);
+  if(search){const s=search.toLowerCase();txns=txns.filter(t=>productName(t.productId).toLowerCase().includes(s)||t.type.toLowerCase().includes(s)||t.branch.toLowerCase().includes(s)||(t.ref||'').toLowerCase().includes(s))}
+  document.getElementById('tbl-txns').innerHTML=txns.length?txns.map(t=>`
+    <tr>
+      <td style="white-space:nowrap">${t.date}</td>
+      <td>${txnBadge(t.type)}</td>
+      <td><span class="td-code">${t.productId}</span><span class="td-name">${productName(t.productId)}</span></td>
+      <td>${t.branch}</td>
+      <td class="td-num">${Number(t.qty).toLocaleString()}</td>
+      <td class="td-num">${t.price?peso(t.price):'-'}</td>
+      <td class="td-num" style="font-weight:600">${t.price&&t.qty?peso((+t.qty)*(+t.price)):'-'}</td>
+      <td><span class="td-code">${t.ref||'-'}</span></td>
+      <td>${t.party?partyName(t.party):'-'}</td>
+      <td class="td-actions">
+        <button class="btn btn-secondary btn-xs" onclick="openTxnModal('${t.id}')">Edit</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteTxn('${t.id}')">Del</button>
+      </td>
+    </tr>`).join(''):empty('No transactions found.');
+}
+function deleteTxn(id){
+  if(!confirm('Delete this transaction? This cannot be undone.'))return;
+  const t=getTxns().find(x=>x.id===id);
+  SS('txns',getTxns().filter(x=>x.id!==id));
+  logChange('delete',`Deleted transaction: ${t?t.type+' · '+productName(t.productId)+' · '+t.branch+' · Qty:'+t.qty:id}`);
+  renderTxns();toast('Transaction deleted.','error');
+}
+function exportTxnsCSV(){
+  const txns=getTxns();
+  const rows=[['Date','Type','Product Code','Product Name','Branch','Qty','Unit Price','Total','Ref No','Party','Dest','Remarks']];
+  txns.forEach(t=>rows.push([t.date,t.type,t.productId,productName(t.productId),t.branch,t.qty,t.price,(+t.qty||0)*(+t.price||0),t.ref||'',t.party?partyName(t.party):'',t.dest||'',t.remarks||'']));
+  downloadCSV('MeatTrack_Transactions_'+today+'.csv',rows);
+  toast('Transactions exported!','success');
+}
+
+// ═══ INVENTORY ═══
+function renderInventory(){
+  // Populate branch filter
+  const bf=document.getElementById('filter-inv-branch');
+  if(bf&&bf.options.length<=1){BRANCHES.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;bf.appendChild(o)})}
+  const search=(document.getElementById('inv-search')||{}).value||'';
+  const catF=(document.getElementById('filter-inv-cat')||{}).value||'';
+  const brF=(document.getElementById('filter-inv-branch')||{}).value||'';
+  let rows=calcInventory();
+  if(catF)rows=rows.filter(r=>r.product.cat===catF);
+  if(brF)rows=rows.filter(r=>r.branch===brF);
+  if(search){const s=search.toLowerCase();rows=rows.filter(r=>r.product.name.toLowerCase().includes(s)||r.product.code.toLowerCase().includes(s)||r.branch.toLowerCase().includes(s))}
+  document.getElementById('tbl-inv').innerHTML=rows.length?rows.map(r=>`
+    <tr>
+      <td class="td-code">${r.product.code}</td>
+      <td class="td-name">${r.product.name}</td>
+      <td>${catPill(r.product.cat)}</td>
+      <td>${r.branch}</td>
+      <td class="td-num">${r.op}</td>
+      <td class="td-num" style="color:var(--blue)">${r.in}</td>
+      <td class="td-num" style="color:var(--red)">${r.out}</td>
+      <td class="td-num" style="color:${r.adj>=0?'var(--green)':'var(--orange)'}">${r.adj>=0?'+':''}${r.adj}</td>
+      <td class="td-num" style="font-weight:700;color:${r.current>r.min?'var(--green)':r.current>0?'var(--orange)':'var(--red)'}">${r.current}</td>
+      <td class="td-num">${r.min}</td>
+      <td class="td-center">${statusBadge(r.current,r.min)}</td>
+    </tr>`).join(''):empty('No inventory data.');
+}
+function exportInvCSV(){
+  const rows=calcInventory();
+  const csv=[['Code','Product','Category','Branch','Opening','In','Out','Adj','Current','Min','Status']];
+  rows.forEach(r=>csv.push([r.product.code,r.product.name,r.product.cat,r.branch,r.op,r.in,r.out,r.adj,r.current,r.min,r.current<=0?'Out of Stock':r.current<r.min?'Low Stock':'OK']));
+  downloadCSV('MeatTrack_Inventory_'+today+'.csv',csv);
+  toast('Inventory exported!','success');
+}
+
+// ═══ PRODUCTS ═══
+function renderProducts(search=''){
+  let prods=getProducts();
+  if(search){const s=search.toLowerCase();prods=prods.filter(p=>p.name.toLowerCase().includes(s)||p.code.toLowerCase().includes(s)||p.cat.toLowerCase().includes(s))}
+  document.getElementById('tbl-products').innerHTML=prods.length?prods.map(p=>{
+    const margin=p.sell&&p.cost?Math.round(((p.sell-p.cost)/p.sell)*100):0;
+    return`<tr>
+      <td class="td-code">${p.code}</td>
+      <td class="td-name">${p.name}</td>
+      <td>${catPill(p.cat)}</td>
+      <td class="td-num">${peso(p.cost)}</td>
+      <td class="td-num" style="font-weight:600">${peso(p.sell)}</td>
+      <td class="td-num"><span class="badge ${margin>=30?'badge-green':margin>=15?'badge-accent':'badge-red'}">${margin}%</span></td>
+      <td class="td-num">${p.min||10}</td>
+      <td class="td-center"><span class="badge ${p.active==='Yes'?'badge-green':'badge-gray'}">${p.active==='Yes'?'Active':'Inactive'}</span></td>
+      <td class="td-actions"><button class="btn btn-secondary btn-xs" onclick="openProductModal('${p.id}')">Edit</button><button class="btn btn-danger btn-xs" onclick="deleteProduct('${p.id}')">Del</button></td>
+    </tr>`;
+  }).join(''):empty('No products yet.');
+}
+function deleteProduct(id){
+  if(!confirm('Delete this product?'))return;
+  const p=getProducts().find(x=>x.id===id);
+  SS('products',getProducts().filter(p=>p.id!==id));
+  logChange('delete',`Deleted product: ${p?p.name:id}`);
+  renderProducts();toast('Product deleted.','error');
+}
+
+// ═══ SUPPLIERS ═══
+function renderSuppliers(search=''){
+  let sups=getSuppliers();
+  if(search){const s=search.toLowerCase();sups=sups.filter(x=>x.name.toLowerCase().includes(s)||x.code.toLowerCase().includes(s))}
+  document.getElementById('tbl-suppliers').innerHTML=sups.length?sups.map(s=>`<tr><td class="td-code">${s.code}</td><td class="td-name" style="font-weight:500">${s.name}</td><td>${s.contact||'—'}</td><td>${s.phone||'—'}</td><td>${s.products||'—'}</td><td class="td-actions"><button class="btn btn-secondary btn-xs" onclick="openSupplierModal('${s.id}')">Edit</button><button class="btn btn-danger btn-xs" onclick="deleteSupplier('${s.id}')">Del</button></td></tr>`).join(''):empty('No suppliers yet.');
+}
+function deleteSupplier(id){if(!confirm('Delete supplier?'))return;const s=getSuppliers().find(x=>x.id===id);SS('suppliers',getSuppliers().filter(x=>x.id!==id));logChange('delete',`Deleted supplier: ${s?s.name:id}`);renderSuppliers();toast('Deleted.','error')}
+
+// ═══ CUSTOMERS ═══
+function renderCustomers(search=''){
+  let custs=getCustomers();
+  if(search){const s=search.toLowerCase();custs=custs.filter(x=>x.name.toLowerCase().includes(s)||x.code.toLowerCase().includes(s))}
+  document.getElementById('tbl-customers').innerHTML=custs.length?custs.map(c=>`<tr><td class="td-code">${c.code}</td><td class="td-name" style="font-weight:500">${c.name}</td><td>${c.contact||'—'}</td><td>${c.phone||'—'}</td><td class="td-center"><span class="badge badge-gray">${c.type||'Walk-in'}</span></td><td class="td-actions"><button class="btn btn-secondary btn-xs" onclick="openCustomerModal('${c.id}')">Edit</button><button class="btn btn-danger btn-xs" onclick="deleteCustomer('${c.id}')">Del</button></td></tr>`).join(''):empty('No customers yet.');
+}
+function deleteCustomer(id){if(!confirm('Delete customer?'))return;const c=getCustomers().find(x=>x.id===id);SS('customers',getCustomers().filter(x=>x.id!==id));logChange('delete',`Deleted customer: ${c?c.name:id}`);renderCustomers();toast('Deleted.','error')}
+
+// ═══ REPORT ═══
+function setReportToday(){document.getElementById('report-from').value=today;document.getElementById('report-to').value=today;renderReport()}
+function setReportWeek(){const d=new Date();const mon=new Date(d);mon.setDate(d.getDate()-d.getDay()+1);document.getElementById('report-from').value=mon.toISOString().split('T')[0];document.getElementById('report-to').value=today;renderReport()}
+function setReportMonth(){document.getElementById('report-from').value=today.slice(0,7)+'-01';document.getElementById('report-to').value=today;renderReport()}
+function printReport(){window.print()}
+function exportReportCSV(){
+  const from=document.getElementById('report-from').value,to=document.getElementById('report-to').value;
+  const txns=getTxns().filter(t=>(!from||t.date>=from)&&(!to||t.date<=to));
+  const rows=[['Date','Type','Product Code','Product Name','Branch','Qty','Unit Price','Total','Ref No','Party']];
+  txns.forEach(t=>rows.push([t.date,t.type,t.productId,productName(t.productId),t.branch,t.qty,t.price,(+t.qty||0)*(+t.price||0),t.ref||'',t.party?partyName(t.party):'']));
+  downloadCSV('MeatTrack_Report_'+from+'_to_'+to+'.csv',rows);
+  toast('Report exported!','success');
+}
+function renderReport(){
+  const from=document.getElementById('report-from').value||today;
+  const to=document.getElementById('report-to').value||today;
+  const txns=getTxns().filter(t=>t.date>=from&&t.date<=to);
+  const prods=getProducts();
+  const totalSQty=txns.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0),0);
+  const totalRev=txns.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+  const totalCost=txns.filter(t=>t.type==='Purchase (Stock-In)').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+  const totalSpoil=txns.filter(t=>t.type==='Spoilage/Waste').reduce((s,t)=>s+(+t.qty||0),0);
+  document.getElementById('rpt-summary').innerHTML=[
+    {l:'Transactions',v:txns.length},{l:'Units Sold',v:totalSQty.toLocaleString()},
+    {l:'Revenue',v:peso(totalRev)},{l:'Purchase Cost',v:peso(totalCost)},
+    {l:'Gross Profit',v:peso(totalRev-totalCost)},{l:'Spoilage (pcs)',v:totalSpoil},
+  ].map(x=>`<div class="rpt-card"><div class="lbl2">${x.l}</div><div class="val2">${x.v}</div></div>`).join('');
+
+  document.getElementById('rpt-cat').innerHTML=CATS.map(cat=>{
+    const ids=prods.filter(p=>p.cat===cat).map(p=>p.id);
+    const ct=txns.filter(t=>ids.includes(t.productId));
+    const qty=ct.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0),0);
+    const rev=ct.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+    const cost=ct.filter(t=>t.type==='Purchase (Stock-In)').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+    return`<tr><td>${catPill(cat)}</td><td class="td-num">${qty}</td><td class="td-num">${peso(rev)}</td><td class="td-num">${peso(cost)}</td><td class="td-num" style="font-weight:600;color:var(--green)">${peso(rev-cost)}</td></tr>`;
+  }).join('');
+
+  document.getElementById('rpt-branch').innerHTML=BRANCHES.map(b=>{
+    const bt=txns.filter(t=>t.branch===b);
+    const qty=bt.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0),0);
+    const rev=bt.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+    const purch=bt.filter(t=>t.type==='Purchase (Stock-In)').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+    const spoil=bt.filter(t=>t.type==='Spoilage/Waste').reduce((s,t)=>s+(+t.qty||0),0);
+    return`<tr><td>${b}</td><td class="td-num">${qty}</td><td class="td-num">${peso(rev)}</td><td class="td-num">${peso(purch)}</td><td class="td-num">${spoil}</td></tr>`;
+  }).join('');
+
+  const sorted=[...txns].sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('rpt-detail').innerHTML=sorted.length?sorted.map(t=>`<tr><td style="white-space:nowrap">${t.date}</td><td>${txnBadge(t.type)}</td><td><span class="td-code">${t.productId}</span><span class="td-name">${productName(t.productId)}</span></td><td>${t.branch}</td><td class="td-num">${Number(t.qty).toLocaleString()}</td><td class="td-num">${t.price?peso(t.price):'-'}</td><td class="td-num">${t.price&&t.qty?peso((+t.qty)*(+t.price)):'-'}</td><td>${t.party?partyName(t.party):'-'}</td><td><span class="td-code">${t.ref||'-'}</span></td></tr>`).join(''):empty('No transactions in this date range.');
+}
+
+// ═══ PERIOD CLOSE ═══
+function closePeriod(){
+  const label=document.getElementById('period-label').value.trim();
+  if(!label){toast('Enter a period label first.','error');return}
+  if(!confirm(`Close period "${label}"?\n\nCurrent stock will become the new opening stock. Transactions will be archived.`))return;
+  const inv=calcInventory(),txns=getTxns();
+  const newOpening={};
+  inv.forEach(r=>{newOpening[r.product.id+'__'+r.branch]=Math.max(r.current,0)});
+  const totalRev=txns.filter(t=>t.type==='Sale').reduce((s,t)=>s+(+t.qty||0)*(+t.price||0),0);
+  const periods=getPeriods();
+  periods.unshift({id:uid(),label,closedOn:today,txnCount:txns.length,revenue:totalRev,archived:txns});
+  SS('periods',periods);SS('opening',newOpening);SS('txns',[]);SS('ref_counters',{});
+  logChange('period',`Period closed: "${label}" — ${txns.length} transactions archived`);
+  document.getElementById('period-label').value='';
+  renderPeriod();toast(`Period "${label}" closed successfully!`,'success');
+}
+function renderPeriod(){
+  const periods=getPeriods();
+  document.getElementById('tbl-periods').innerHTML=periods.length?periods.map(p=>`<tr><td style="font-weight:600">${p.label}</td><td>${fmtDate(p.closedOn)}</td><td class="td-num">${p.txnCount}</td><td class="td-num" style="font-weight:600">${peso(p.revenue)}</td><td class="td-actions"><button class="btn btn-info btn-xs" onclick="exportPeriodCSV('${p.id}')">⬇ CSV</button></td></tr>`).join(''):empty('No periods closed yet.');
+}
+function exportPeriodCSV(id){
+  const p=getPeriods().find(x=>x.id===id);if(!p)return;
+  const rows=[['Date','Type','Product Code','Product Name','Branch','Qty','Unit Price','Total','Ref No']];
+  (p.archived||[]).forEach(t=>rows.push([t.date,t.type,t.productId,productName(t.productId),t.branch,t.qty,t.price,(+t.qty||0)*(+t.price||0),t.ref||'']));
+  downloadCSV('MeatTrack_Period_'+p.label.replace(/\s/g,'_')+'.csv',rows);
+  toast('Period exported!','success');
+}
+
+// ═══ CHANGELOG ═══
+function renderChangelog(){
+  const cl=getChangelog();
+  const iconMap={add:'cl-add',edit:'cl-edit',delete:'cl-delete',period:'cl-period'};
+  const labelMap={add:'ADD',edit:'EDIT',del:'DEL',delete:'DEL',period:'PERIOD'};
+  document.getElementById('changelog-body').innerHTML=cl.length?cl.map(e=>`
+    <div class="changelog-row">
+      <div class="cl-icon ${iconMap[e.action]||'cl-edit'}">${(e.action==='delete'||e.action==='del')?'✕':e.action==='add'?'+':e.action==='period'?'↻':'✎'}</div>
+      <div class="cl-body"><div class="cl-msg">${e.msg}</div><div class="cl-time">${new Date(e.ts).toLocaleString('en-PH')}</div></div>
+      <span class="badge ${e.action==='delete'||e.action==='del'?'badge-red':e.action==='add'?'badge-green':e.action==='period'?'badge-accent':'badge-blue'}">${labelMap[e.action]||e.action.toUpperCase()}</span>
+    </div>`).join(''):`<div class="empty"><div class="empty-icon">📋</div><p>No changes recorded yet.</p></div>`;
+}
+function clearChangelog(){if(!confirm('Clear all change logs?'))return;SS('changelog',[]);renderChangelog();toast('Change log cleared.','info')}
+
+// ═══ BACKUP & RESTORE ═══
+function exportBackup(){
+  const data={version:3,exportedAt:new Date().toISOString(),products:getProducts(),suppliers:getSuppliers(),customers:getCustomers(),txns:getTxns(),opening:getOpening(),periods:getPeriods(),refCounters:LS('ref_counters',{})};
+  const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(data,null,2));
+  a.download='MeatTrack_Backup_'+today+'.json';a.click();
+  logChange('edit','Data backup exported');toast('Backup downloaded!','success');
+}
+function importBackup(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!data.products||!data.txns){toast('Invalid backup file.','error');return}
+      if(!confirm('This will replace ALL current data with the backup. Continue?'))return;
+      SS('products',data.products||[]);SS('suppliers',data.suppliers||[]);SS('customers',data.customers||[]);
+      SS('txns',data.txns||[]);SS('opening',data.opening||{});SS('periods',data.periods||[]);
+      if(data.refCounters)SS('ref_counters',data.refCounters);
+      logChange('edit',`Data restored from backup (exported: ${fmtDate(data.exportedAt?.split('T')[0])})`);
+      toast('Backup restored successfully!','success');
+      renderBackup();
+    }catch{toast('Failed to read backup file.','error')}
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+function renderBackup(){
+  const keys=['products','suppliers','customers','txns','opening','periods'];
+  const counts={products:getProducts().length,suppliers:getSuppliers().length,customers:getCustomers().length,txns:getTxns().length,opening:Object.keys(getOpening()).length,periods:getPeriods().length};
+  document.getElementById('storage-info').innerHTML=`
+    <strong>Products:</strong> ${counts.products} items<br>
+    <strong>Transactions:</strong> ${counts.txns} records<br>
+    <strong>Suppliers:</strong> ${counts.suppliers} · <strong>Customers:</strong> ${counts.customers}<br>
+    <strong>Inventory Records:</strong> ${counts.opening} branch-product combos<br>
+    <strong>Archived Periods:</strong> ${counts.periods}<br>
+    <span style="color:var(--text3);font-size:11px">⚠ Data is stored in browser localStorage. Export a backup regularly to prevent data loss.</span>
+  `;
+}
+
+// ═══ MODALS ═══
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+
+let _editTxnId=null;
+function openTxnModal(id){
+  _editTxnId=id||null;
+  document.getElementById('modal-txn-title').textContent=id?'Edit Transaction':'Add Transaction';
+  const prods=getProducts(),sups=getSuppliers(),custs=getCustomers();
+  document.getElementById('txn-product').innerHTML='<option value="">Select product…</option>'+prods.map(p=>`<option value="${p.id}">${p.code} — ${p.name}</option>`).join('');
+  document.getElementById('txn-branch').innerHTML='<option value="">Select branch…</option>'+BRANCHES.map(b=>`<option>${b}</option>`).join('');
+  document.getElementById('txn-dest').innerHTML='<option value="">N/A</option>'+BRANCHES.map(b=>`<option>${b}</option>`).join('');
+  document.getElementById('txn-party').innerHTML='<option value="">N/A</option><optgroup label="Suppliers">'+sups.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')+'</optgroup><optgroup label="Customers">'+custs.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')+'</optgroup>';
+  if(id){
+    const t=getTxns().find(x=>x.id===id);
+    if(t){document.getElementById('txn-date').value=t.date;document.getElementById('txn-type').value=t.type;document.getElementById('txn-product').value=t.productId;document.getElementById('txn-branch').value=t.branch;document.getElementById('txn-qty').value=t.qty;document.getElementById('txn-price').value=t.price;document.getElementById('txn-party').value=t.party||'';document.getElementById('txn-ref').value=t.ref||'';document.getElementById('txn-dest').value=t.dest||'';document.getElementById('txn-remarks').value=t.remarks||''}
+  }else{
+    document.getElementById('txn-date').value=today;
+    ['txn-type','txn-product','txn-branch','txn-qty','txn-price','txn-ref','txn-remarks'].forEach(f=>document.getElementById(f).value='');
+    document.getElementById('txn-party').value='';document.getElementById('txn-dest').value='';
+  }
+  openModal('modal-txn');
+}
+function saveTxn(){
+  const date=document.getElementById('txn-date').value,type=document.getElementById('txn-type').value,productId=document.getElementById('txn-product').value,branch=document.getElementById('txn-branch').value,qty=document.getElementById('txn-qty').value;
+  if(!date||!type||!productId||!branch||!qty){toast('Please fill all required fields.','error');return}
+  const isEdit=!!_editTxnId;
+  const txn={id:_editTxnId||uid(),date,type,productId,branch,qty:+qty,price:+document.getElementById('txn-price').value||0,party:document.getElementById('txn-party').value,ref:document.getElementById('txn-ref').value,dest:document.getElementById('txn-dest').value,remarks:document.getElementById('txn-remarks').value};
+  const txns=getTxns();
+  if(isEdit){const i=txns.findIndex(t=>t.id===_editTxnId);if(i>=0)txns[i]=txn;else txns.push(txn)}else txns.push(txn);
+  SS('txns',txns);
+  logChange(isEdit?'edit':'add',`${isEdit?'Edited':'Added'} transaction: ${type} · ${productName(productId)} · ${branch} · Qty:${qty}`);
+  closeModal('modal-txn');renderTxns();toast(isEdit?'Transaction updated!':'Transaction saved!','success');
+}
+
+let _editProdId=null;
+function openProductModal(id){
+  _editProdId=id||null;
+  document.getElementById('modal-product-title').textContent=id?'Edit Product':'Add Product';
+  const opening=getOpening();
+  document.getElementById('p-opening-stocks').innerHTML=BRANCHES.map(b=>`<div class="opening-item"><label>${b}</label><input type="number" id="op_${b.replace(/\s/g,'_')}" min="0" placeholder="0" value="${id?opening[id+'__'+b]||0:0}"></div>`).join('');
+  if(id){const p=getProducts().find(x=>x.id===id);if(p){document.getElementById('p-code').value=p.code;document.getElementById('p-name').value=p.name;document.getElementById('p-cat').value=p.cat;document.getElementById('p-cost').value=p.cost;document.getElementById('p-sell').value=p.sell;document.getElementById('p-min').value=p.min||10;document.getElementById('p-active').value=p.active||'Yes'}}
+  else{['p-code','p-name','p-cost','p-sell'].forEach(f=>document.getElementById(f).value='');document.getElementById('p-cat').value='';document.getElementById('p-min').value=10;document.getElementById('p-active').value='Yes'}
+  openModal('modal-product');
+}
+function saveProduct(){
+  const code=document.getElementById('p-code').value.trim(),name=document.getElementById('p-name').value.trim(),cat=document.getElementById('p-cat').value;
+  if(!code||!name||!cat){toast('Fill required fields.','error');return}
+  const isEdit=!!_editProdId;
+  const prod={id:_editProdId||code,code,name,cat,cost:+document.getElementById('p-cost').value||0,sell:+document.getElementById('p-sell').value||0,min:+document.getElementById('p-min').value||10,active:document.getElementById('p-active').value};
+  const prods=getProducts();
+  if(isEdit){const i=prods.findIndex(p=>p.id===_editProdId);if(i>=0)prods[i]=prod;else prods.push(prod)}else{if(prods.find(p=>p.code===code)){toast('Product code already exists.','error');return}prods.push(prod)}
+  SS('products',prods);
+  const opening=getOpening();BRANCHES.forEach(b=>{opening[prod.id+'__'+b]=+document.getElementById('op_'+b.replace(/\s/g,'_')).value||0});SS('opening',opening);
+  logChange(isEdit?'edit':'add',`${isEdit?'Edited':'Added'} product: ${name} (${code}) · ${cat}`);
+  closeModal('modal-product');renderProducts();toast('Product saved!','success');
+}
+
+let _editSupId=null;
+function openSupplierModal(id){
+  _editSupId=id||null;document.getElementById('modal-sup-title').textContent=id?'Edit Supplier':'Add Supplier';
+  if(id){const s=getSuppliers().find(x=>x.id===id);if(s){['s-code','s-name','s-contact','s-phone','s-address','s-products','s-remarks'].forEach(f=>document.getElementById(f).value=s[f.replace('s-','').replace('-','')]||s[f.slice(2)]||'');document.getElementById('s-code').value=s.code;document.getElementById('s-name').value=s.name;document.getElementById('s-contact').value=s.contact||'';document.getElementById('s-phone').value=s.phone||'';document.getElementById('s-address').value=s.address||'';document.getElementById('s-products').value=s.products||'';document.getElementById('s-remarks').value=s.remarks||''}}
+  else['s-code','s-name','s-contact','s-phone','s-address','s-products','s-remarks'].forEach(f=>document.getElementById(f).value='');
+  openModal('modal-supplier');
+}
+function saveSupplier(){
+  const code=document.getElementById('s-code').value.trim(),name=document.getElementById('s-name').value.trim();
+  if(!code||!name){toast('Fill required fields.','error');return}
+  const isEdit=!!_editSupId;
+  const sup={id:_editSupId||uid(),code,name,contact:document.getElementById('s-contact').value,phone:document.getElementById('s-phone').value,address:document.getElementById('s-address').value,products:document.getElementById('s-products').value,remarks:document.getElementById('s-remarks').value};
+  const sups=getSuppliers();if(isEdit){const i=sups.findIndex(s=>s.id===_editSupId);if(i>=0)sups[i]=sup;else sups.push(sup)}else sups.push(sup);
+  SS('suppliers',sups);logChange(isEdit?'edit':'add',`${isEdit?'Edited':'Added'} supplier: ${name}`);closeModal('modal-supplier');renderSuppliers();toast('Supplier saved!','success');
+}
+
+let _editCustId=null;
+function openCustomerModal(id){
+  _editCustId=id||null;document.getElementById('modal-cust-title').textContent=id?'Edit Customer':'Add Customer';
+  if(id){const c=getCustomers().find(x=>x.id===id);if(c){document.getElementById('c-code').value=c.code;document.getElementById('c-name').value=c.name;document.getElementById('c-contact').value=c.contact||'';document.getElementById('c-phone').value=c.phone||'';document.getElementById('c-address').value=c.address||'';document.getElementById('c-type').value=c.type||'Walk-in';document.getElementById('c-remarks').value=c.remarks||''}}
+  else{['c-code','c-name','c-contact','c-phone','c-address','c-remarks'].forEach(f=>document.getElementById(f).value='');document.getElementById('c-type').value='Walk-in'}
+  openModal('modal-customer');
+}
+function saveCustomer(){
+  const code=document.getElementById('c-code').value.trim(),name=document.getElementById('c-name').value.trim();
+  if(!code||!name){toast('Fill required fields.','error');return}
+  const isEdit=!!_editCustId;
+  const cust={id:_editCustId||uid(),code,name,contact:document.getElementById('c-contact').value,phone:document.getElementById('c-phone').value,address:document.getElementById('c-address').value,type:document.getElementById('c-type').value,remarks:document.getElementById('c-remarks').value};
+  const custs=getCustomers();if(isEdit){const i=custs.findIndex(c=>c.id===_editCustId);if(i>=0)custs[i]=cust;else custs.push(cust)}else custs.push(cust);
+  SS('customers',custs);logChange(isEdit?'edit':'add',`${isEdit?'Edited':'Added'} customer: ${name}`);closeModal('modal-customer');renderCustomers();toast('Customer saved!','success');
+}
+
+
+// ═══ MANUAL PAGE ═══
+const FAQ_DATA = [
+  {q:"My data disappeared after clearing browser history. What do I do?", a:"Unfortunately, localStorage data is deleted when you clear browser history. This is why regular backups are critical. If you have a recent backup .json file, go to Backup & Restore and click 'Upload Backup File' to restore your data. Going forward, export a backup every day and save it to a USB drive or Google Drive."},
+  {q:"Can I use MeatTrack on multiple computers at the same time?", a:"MeatTrack stores data locally on each device, so changes on one computer do not automatically appear on another. To sync between devices: export a backup on one computer, transfer the .json file to the other computer (via USB or email), then restore it. For real-time multi-device sync, a server-based system would be needed."},
+  {q:"The inventory shows a wrong number. How do I fix it?", a:"Inventory is calculated automatically from all transactions. If it's wrong, check your transactions for duplicate entries or incorrect quantities. You can edit or delete any transaction from the Transactions page. Also verify that the Opening Stock is correctly set in the Products page for each branch."},
+  {q:"How do I correct a wrong transaction entry?", a:"Go to Transactions, find the transaction, and click the Edit button to correct it. If you need to delete it, click Del. Every edit and delete is logged in the Change Log for audit purposes."},
+  {q:"How do I add a new branch to the system?", a:"Branches are currently fixed in the system (Main Branch, Branch A-C, Stall 1-2). To rename or add branches, the system code needs to be updated. Contact your system administrator or the person who set up MeatTrack for you."},
+  {q:"What happens to my data when I do a Period Close?", a:"Period Close archives all current transactions and carries the current stock levels as the new opening stock. The archived transactions are stored in Period History — you can download them anytime as CSV. No data is permanently deleted during a Period Close."},
+  {q:"Can I export data to Excel?", a:"Yes! Every major page has a ⬇ CSV button that exports the data as a .csv file. CSV files can be opened directly in Microsoft Excel or Google Sheets. The Daily Report also has a Print option for physical copies."},
+  {q:"The 7-day trend chart is not showing data. Why?", a:"The chart only shows data for dates that have Sale transactions recorded. If no sales were entered for the past 7 days, the chart will appear empty or flat. Try adding some transactions to see the chart populate."},
+  {q:"Why is my stock showing as negative?", a:"Negative stock usually means more Sales or Transfer Out transactions were recorded than the available stock. Check if the opening stock was set correctly, and verify that no transactions were entered with wrong quantities or wrong branch."},
+  {q:"How do I set a different selling price per customer type?", a:"Currently the system uses a single selling price per product. A tiered pricing feature (different price for wholesale vs walk-in) is planned for a future upgrade. For now, manually enter the correct price when recording the transaction."},
+];
+
+const GLOSSARY_DATA = [
+  {t:"Opening Stock", d:"The starting quantity of a product at the beginning of a period. Set manually in the Products page per branch."},
+  {t:"Current Stock", d:"The live inventory count calculated as: Opening Stock + Purchases + Returns + Transfers In − Sales − Spoilage − Transfers Out."},
+  {t:"Min Stock Level", d:"The minimum quantity you want to maintain for a product. When stock falls below this, a Low Stock alert is triggered on the Dashboard."},
+  {t:"Purchase (Stock-In)", d:"A transaction type for receiving goods from a supplier. Increases inventory."},
+  {t:"Sale", d:"A transaction type for selling products to a customer. Decreases inventory."},
+  {t:"Spoilage / Waste", d:"A transaction type for recording damaged, expired, or wasted products. Decreases inventory without revenue."},
+  {t:"Return - Inbound", d:"A transaction type for products returned by a customer. Increases inventory."},
+  {t:"Transfer Out", d:"Moving stock from one branch to another — recorded at the source branch. Decreases source branch stock."},
+  {t:"Transfer In", d:"Receiving stock from another branch — recorded at the destination branch. Increases destination branch stock."},
+  {t:"Reference No.", d:"A unique identifier for each transaction (e.g. PO-0001 for purchases, SO-0001 for sales). Can be auto-generated or manually entered."},
+  {t:"Period Close", d:"A month-end process that archives all transactions, sets current stock as new opening stock, and starts a fresh period."},
+  {t:"Gross Profit", d:"Revenue from sales minus the cost of goods purchased. Formula: Sales Revenue − Purchase Cost."},
+  {t:"Profit Margin", d:"Gross profit expressed as a percentage of revenue. Shown as a badge on each product in the Products page."},
+  {t:"localStorage", d:"The browser's built-in storage system used by MeatTrack to save data offline. Data is stored on the device and is separate from the internet."},
+  {t:"Backup (.json)", d:"A complete export of all MeatTrack data saved as a JSON file. Use this to restore data or transfer to another device."},
+  {t:"Change Log", d:"An audit trail that records every add, edit, and delete action with the timestamp, for accountability and error-tracing."},
+  {t:"Audit Trail", d:"A chronological record of all changes made to the system, visible in the Change Log page."},
+];
+
+function renderManual(){
+  // FAQ
+  const faqHtml = FAQ_DATA.map((f,i)=>`
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(${i})" id="fq-${i}">
+        ${f.q}
+        <span>+</span>
+      </div>
+      <div class="faq-a" id="fa-${i}">${f.a}</div>
+    </div>`).join('');
+  const fl = document.getElementById('faq-list');
+  if(fl) fl.innerHTML = faqHtml;
+
+  // Glossary
+  const gHtml = GLOSSARY_DATA.map(g=>`
+    <div class="glossary-item">
+      <div class="glossary-term">${g.t}</div>
+      <div class="glossary-def">${g.d}</div>
+    </div>`).join('');
+  const gl = document.getElementById('glossary-list');
+  if(gl) gl.innerHTML = gHtml;
+}
+
+function toggleFaq(i){
+  const q=document.getElementById('fq-'+i);
+  const a=document.getElementById('fa-'+i);
+  const isOpen=a.classList.contains('open');
+  document.querySelectorAll('.faq-a').forEach(x=>x.classList.remove('open'));
+  document.querySelectorAll('.faq-q').forEach(x=>x.classList.remove('open'));
+  if(!isOpen){a.classList.add('open');q.classList.add('open')}
+}
+
+function showManualTab(id, btn){
+  document.querySelectorAll('.manual-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.manual-tab').forEach(t=>t.classList.remove('active'));
+  const sec=document.getElementById('msec-'+id);
+  if(sec) sec.classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+// ═══ TOAST ═══
+let _tt;
+function toast(msg,type=''){const t=document.getElementById('toast');t.textContent=msg;t.className='show '+(type||'');clearTimeout(_tt);_tt=setTimeout(()=>t.className='',2800)}
+
+// ═══ INIT ═══
+document.getElementById('report-from').value=today;
+document.getElementById('report-to').value=today;
+renderDashboard();
+</script>
+</body>
+</html>
